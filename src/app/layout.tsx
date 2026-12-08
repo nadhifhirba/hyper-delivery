@@ -1,54 +1,39 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { Outfit, Fira_Code } from 'next/font/google';
+import { Space_Mono, JetBrains_Mono, Saira_Stencil_One } from 'next/font/google';
+import { Nav } from '@/components/nav';
 import './globals.css';
 
-const outfit = Outfit({ subsets: ['latin'], weight: ['400','500','600','700'], variable: '--font-outfit', display: 'swap' });
-const fira = Fira_Code({ subsets: ['latin'], weight: ['400','500'], variable: '--font-fira', display: 'swap' });
+const display = Space_Mono({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-display', display: 'swap' });
+const text = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-text', display: 'swap' });
+const stencil = Saira_Stencil_One({ subsets: ['latin'], weight: '400', variable: '--font-stencil', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'Hyper Delivery — Patungan Ongkir',
-  description: 'Bikin grup belanja, catat item per orang, bagi ongkir rata, lalu kirim ringkasannya.',
+  title: { default: 'Hyper Delivery — Patungan Ongkir', template: '%s — Hyper Delivery' },
+  description: 'Bikin grup belanja, catat item per orang, bagi ongkir rata, lalu kirim ringkasannya ke WhatsApp.',
 };
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#1A1F36',
+  themeColor: '#f7f6f2',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="id" className="dark" suppressHydrationWarning>
-      <body className={`${outfit.variable} ${fira.variable}`}>
-        <a href="#content" className="skip-link">
-          Langsung ke konten utama
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14" /><path d="m5 12 7 7 7-7" /></svg>
-        </a>
-        <div className="mx-auto flex min-h-screen w-full max-w-5xl flex-col px-4 py-4 sm:px-6">
+    <html lang="id" className={`${display.variable} ${text.variable} ${stencil.variable}`}>
+      <body>
+        <a href="#content" className="skip-link">Langsung ke konten utama</a>
+        <div className="shell">
           <header className="app-header">
-            <Link href="/" className="flex items-center gap-3">
-              <span className="brand-mark" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M3 7h11v9H3z" />
-                  <path d="M14 11h4l3 3v2h-7z" />
-                  <circle cx="7" cy="18" r="1.6" />
-                  <circle cx="17.5" cy="18" r="1.6" />
-                </svg>
-              </span>
-              <span>
-                <h1 className="app-title">Hyper<span style={{ color: 'var(--shipping-orange)' }}>Delivery</span></h1>
-                <p className="eyebrow" style={{ letterSpacing: '0.08em', textTransform: 'none' }}>Group shipping</p>
-              </span>
-            </Link>
-            <nav aria-label="Navigasi utama" className="flex gap-1.5">
-              {[{ href: '/', label: 'Dashboard' }, { href: '/history', label: 'Riwayat' }].map((item) => (
-                <Link key={item.href} href={item.href} className="nav-link">{item.label}</Link>
-              ))}
-            </nav>
+            <Link href="/" className="wordmark">Hyper Delivery</Link>
+            <Nav />
           </header>
-          <main id="content" tabIndex={-1} className="flex-1">{children}</main>
+          <main id="content" tabIndex={-1}>{children}</main>
+          <footer className="app-footer">
+            <p>Hyper Delivery. Patungan ongkir untuk kos, kompleks, dan apartemen.</p>
+          </footer>
         </div>
       </body>
     </html>
