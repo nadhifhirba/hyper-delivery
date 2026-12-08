@@ -88,7 +88,7 @@ export default function GroupDetailPage() {
             </Link>
             <div>
               <p className="text-sm uppercase tracking-[0.24em] text-orange-300/80">Detail Grup</p>
-              <h1 className="mt-2 text-3xl font-semibold text-white sm:text-4xl">{group.name}</h1>
+              <h2 className="page-title mt-2 text-white">{group.name}</h2>
               <p className="mt-2 text-base text-slate-300">{group.location}</p>
             </div>
             <div className="flex flex-wrap gap-2 text-sm text-slate-300">
@@ -171,6 +171,12 @@ export default function GroupDetailPage() {
                   <p className="text-sm uppercase tracking-[0.24em] text-orange-300/80">Pesanan Aktif</p>
                   <h2 className="mt-2 text-2xl font-semibold text-white">{group.activeOrder.store}</h2>
                   <p className="mt-1 text-sm text-slate-400">via {group.activeOrder.platform}</p>
+                  <svg className="mt-3 h-6 w-full max-w-[200px] text-orange-300/70" viewBox="0 0 200 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <circle cx="7" cy="12" r="3" />
+                    <path d="M12 12h168" strokeDasharray="3 7" />
+                    <path d="M186 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z" />
+                    <path d="M186 17v3" />
+                  </svg>
                 </div>
                 <div className="rounded-2xl border border-orange-500/20 bg-orange-500/10 px-4 py-3 text-right">
                   <p className="text-xs uppercase tracking-[0.2em] text-orange-200/80">Biaya antar</p>
@@ -283,7 +289,7 @@ export default function GroupDetailPage() {
                   <p className="text-sm uppercase tracking-[0.24em] text-orange-300/80">Pesan WhatsApp</p>
                   <h3 className="mt-2 text-xl font-semibold text-white">Ringkasan siap kirim</h3>
                 </div>
-                <Megaphone className="h-6 w-6 text-orange-300" />
+                <Megaphone className="h-6 w-6 text-orange-300" aria-hidden="true" />
               </div>
               <textarea
                 readOnly
@@ -309,7 +315,7 @@ export default function GroupDetailPage() {
         </section>
       )}
 
-      {status ? <p className="rounded-2xl border border-orange-500/20 bg-orange-500/10 px-4 py-3 text-sm text-orange-100">{status}</p> : null}
+      {status ? <p role="status" aria-live="polite" className="rounded-2xl border border-orange-500/20 bg-orange-500/10 px-4 py-3 text-sm text-orange-100">{status}</p> : null}
     </div>
   );
 }

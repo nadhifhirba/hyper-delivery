@@ -23,7 +23,7 @@ export default function HistoryPage() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-sm uppercase tracking-[0.24em] text-orange-300/80">Pesanan Saya</p>
-            <h1 className="mt-2 text-3xl font-semibold text-white sm:text-4xl">Riwayat pesanan grup yang sudah selesai</h1>
+            <h2 className="page-title mt-2 text-white">Riwayat pesanan grup yang sudah selesai</h2>
             <p className="mt-2 text-sm text-slate-400">Lihat ongkir, item, dan pembagian terakhir dari tiap pesanan komunitas.</p>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
@@ -69,7 +69,7 @@ export default function HistoryPage() {
                     {order.items.map((item) => (
                       <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2">
                         <span>
-                          {item.name} <span className="text-slate-500">• {item.person}</span>
+                          {item.name} <span className="text-slate-400">• {item.person}</span>
                         </span>
                         <span className="text-orange-300">{formatRupiah(item.price)}</span>
                       </div>
@@ -86,7 +86,7 @@ export default function HistoryPage() {
                           <span>{row.person}</span>
                           <span className="text-orange-300">{formatRupiah(row.total)}</span>
                         </div>
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 text-xs text-slate-400">
                           Item {formatRupiah(row.itemTotal)} + ongkir {formatRupiah(row.deliveryShare)}
                         </p>
                       </div>
@@ -99,8 +99,14 @@ export default function HistoryPage() {
         })}
 
         {!history.length ? (
-          <div className="rounded-[2rem] border border-white/10 bg-white/[0.03] p-6 text-sm text-slate-400">
-            Belum ada riwayat pesanan.
+          <div className="flex items-center gap-4 rounded-[2rem] border border-white/10 bg-white/[0.03] p-6 text-sm text-slate-400">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="text-orange-300/70">
+              <path d="M3 7h11v9H3z" />
+              <path d="M14 11h4l3 3v2h-7z" />
+              <circle cx="7" cy="18" r="1.6" />
+              <circle cx="17.5" cy="18" r="1.6" />
+            </svg>
+            <span>Belum ada riwayat pesanan. Pesanan yang ditandai selesai akan muncul di sini.</span>
           </div>
         ) : null}
       </section>
@@ -120,7 +126,7 @@ function Badge({ icon, label }: { icon: ReactNode; label: string }) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl border border-white/10 bg-slate-950/70 p-4">
-      <p className="text-xs uppercase tracking-[0.2em] text-slate-500">{label}</p>
+      <p className="text-xs uppercase tracking-[0.2em] text-slate-400">{label}</p>
       <p className="mt-2 text-lg font-semibold text-white">{value}</p>
     </div>
   );
