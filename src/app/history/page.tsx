@@ -2,8 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo } from 'react';
-import { Stamp, Strip } from '@/components/waybill';
-import { resiNumber } from '@/lib/resi';
+import { ReceiptHead } from '@/components/receipt';
 import { calculateSplit, formatRupiah, useHyperDeliveryStore } from '@/lib/store';
 
 export default function HistoryPage() {
@@ -18,113 +17,86 @@ export default function HistoryPage() {
   }, [history]);
 
   return (
-    <>
-      <div className="waybill">
-        <Strip id="riwayat" />
-        <div className="waybill__body">
-          <section className="section head">
-            <div>
-              <h1>
-                <span className="line"><span>Riwayat</span></span>
-                <span className="line"><span>pesanan.</span></span>
-              </h1>
-              <p className="sub" style={{ marginTop: 16 }}>Ongkir, item, dan pembagian akhir dari tiap pesanan grup yang sudah selesai.</p>
-            </div>
-            <Stamp>{stats.totalOrders} diterima</Stamp>
-          </section>
-          <section className="stats stats--3 section--tint" style={{ borderTop: 'var(--rule)' }} aria-label="Angka riwayat">
-            <div>
-              <p className="label">Pesanan selesai</p>
-              <p className="value">{stats.totalOrders}</p>
-            </div>
-            <div>
-              <p className="label">Total ongkir</p>
-              <p className="value">{formatRupiah(stats.totalFees)}</p>
-            </div>
-            <div>
-              <p className="label">Item tercatat</p>
-              <p className="value">{stats.totalItems}</p>
-            </div>
+    <div className="page">
+      <section className="page__lead" aria-label="Riwayat">
+        <h1>
+          <span className="line"><span>Riwayat</span></span>
+          <span className="line"><span>pesanan</span></span>
+        </h1>
+        <p className="lead-note">Ongkir, item, dan pembagian akhir dari pesanan yang sudah selesai.</p>
+      </section>
+
+      <div className="receipts">
+        <div className="receipt">
+          <ReceiptHead title="Kilat" meta="Total" />
+          <section className="r-sec" aria-label="Angka riwayat">
+            <dl className="rows" style={{ marginTop: 0 }}>
+              <div><dt>Pesanan selesai</dt><dd className="fig">{stats.totalOrders}</dd></div>
+              <div><dt>Item tercatat</dt><dd className="fig">{stats.totalItems}</dd></div>
+              <div className="grand"><dt>Ongkir terbagi</dt><dd className="fig">{formatRupiah(stats.totalFees)}</dd></div>
+            </dl>
           </section>
         </div>
-      </div>
 
-      {history.map((order) => {
-        const group = groups.find((entry) => entry.id === order.groupId);
-        const split = calculateSplit(order);
-        return (
-          <article key={order.id} className="waybill">
-            <Strip id={order.id} compact />
-            <div className="waybill__body">
-              <section className="section head">
-                <div>
-                  <p className="label">Resi</p>
-                  <p className="resi-no resi-no--sm">{resiNumber(order.id)}</p>
-                  <h2 className="title" style={{ marginTop: 12 }}>{order.store}</h2>
-                  <p className="sub">
-                    {order.groupName}, {split.participants.length} peserta, {formatRupiah(split.grandTotal)}
-                  </p>
-                  <p className="sub">{new Date(order.completedAt).toLocaleString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })}</p>
-                </div>
-                <Stamp tone="ink">Diterima</Stamp>
+        {history.map((order) => {
+          const group = groups.find((entry) => entry.id === order.groupId);
+          const split = calculateSplit(order);
+          const when = new Date(order.completedAt).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' });
+          return (
+            <article key={order.id} className="receipt">
+              <ReceiptHead title={order.store} meta={when} />
+              <section className="r-sec">
+                <h2 className="title">{order.groupName}</h2>
+                <p className="sub">{split.participants.length} peserta, total <span className="fig">{formatRupiah(split.grandTotal)}</span></p>
+                <table className="ledger">
+                  <caption className="sr-only">Item pesanan</caption>
+                  <thead>
+                    <tr><th>Item</th><th className="num">Harga</th></tr>
+                  </thead>
+                  <tbody>
+                    {order.items.map((item) => (
+                      <tr key={item.id}>
+                        <td>{item.name} <span className="label">{item.person}</span></td>
+                        <td className="num fig">{formatRupiah(item.price)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </section>
-
-              <section className="history-grid" style={{ borderTop: 'var(--rule)' }}>
-                <div className="section">
-                  <h3 className="label">Item pesanan</h3>
-                  <table className="ledger ledger--stack" style={{ marginTop: 8 }}>
-                    <thead>
-                      <tr><th>Item</th><th className="num">Harga</th></tr>
-                    </thead>
-                    <tbody>
-                      {order.items.map((item) => (
-                        <tr key={item.id}>
-                          <td>{item.name} <span className="label">{item.person}</span></td>
-                          <td className="num">{formatRupiah(item.price)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <div className="section">
-                  <h3 className="label">Pembagian akhir</h3>
-                  <table className="ledger ledger--stack" style={{ marginTop: 8 }}>
-                    <thead>
-                      <tr><th>Nama</th><th className="num">Item + ongkir</th></tr>
-                    </thead>
-                    <tbody>
-                      {split.breakdown.map((row) => (
-                        <tr key={row.person}>
-                          <td>{row.person} <span className="label">{formatRupiah(row.itemTotal)} + {formatRupiah(row.deliveryShare)}</span></td>
-                          <td className="num"><strong>{formatRupiah(row.total)}</strong></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+              <section className="r-sec">
+                <table className="ledger">
+                  <caption className="sr-only">Pembagian akhir</caption>
+                  <thead>
+                    <tr><th>Bayar</th><th className="num">Item + ongkir</th></tr>
+                  </thead>
+                  <tbody>
+                    {split.breakdown.map((row) => (
+                      <tr key={row.person}>
+                        <td>{row.person} <span className="label fig">{formatRupiah(row.itemTotal)} + {formatRupiah(row.deliveryShare)}</span></td>
+                        <td className="num fig">{formatRupiah(row.total)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </section>
-
               {group ? (
-                <section className="section" style={{ borderTop: 'var(--rule)' }}>
-                  <Link href={`/group/${group.id}`} className="btn" style={{ display: 'inline-flex' }}>Buka grup lagi</Link>
+                <section className="r-sec">
+                  <Link href={`/group/${group.id}`} className="btn btn--plain btn--block">Buka grup lagi</Link>
                 </section>
               ) : null}
-            </div>
-          </article>
-        );
-      })}
+            </article>
+          );
+        })}
 
-      {!history.length ? (
-        <div className="waybill">
-          <Strip id="kosong" compact />
-          <div className="waybill__body">
-            <section className="section">
+        {!history.length ? (
+          <div className="receipt">
+            <section className="r-sec">
               <p className="title">Belum ada riwayat</p>
-              <p className="sub">Pesanan yang ditandai selesai akan muncul di sini.</p>
+              <p className="sub">Pesanan yang ditandai selesai muncul di sini.</p>
             </section>
           </div>
-        </div>
-      ) : null}
-    </>
+        ) : null}
+      </div>
+    </div>
   );
 }

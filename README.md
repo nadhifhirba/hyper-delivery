@@ -1,8 +1,8 @@
-# Hyper Delivery
+# Kilat
 
-Patungan ongkir on a paper waybill: one shared delivery fee, split evenly across the people who ordered.
+Patungan ongkir on a receipt: one shared delivery fee, split evenly across the people who ordered.
 
-![Hyper Delivery home screen](public/readme/hero.png)
+![Kilat home screen](public/readme/hero.png)
 
 ## What it does
 
@@ -28,5 +28,4 @@ server, so a page reload returns to the seed data. The WhatsApp action opens `wa
 pre-filled message. The copy action needs a secure context (localhost or https) for
 `navigator.clipboard`.
 
-Stack: Next.js 16 (App Router), React 19, Tailwind 4, Zustand, lucide-react. Type: Space Mono,
-JetBrains Mono, Saira Stencil One.
+Stack: Next.js 16 (App Router), React 19, Tailwind 4, Zustand, lucide-react. Type: Rubik, with Space Mono for receipt figures.

@@ -3,8 +3,7 @@
 import Link from 'next/link';
 import { useState, useMemo, type FormEvent } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
-import { Stamp, Strip } from '@/components/waybill';
-import { resiNumber } from '@/lib/resi';
+import { ReceiptHead } from '@/components/receipt';
 import { formatRupiah, useHyperDeliveryStore } from '@/lib/store';
 
 export default function HomePage() {
@@ -20,100 +19,99 @@ export default function HomePage() {
   const [notice, setNotice] = useState('');
 
   const metrics = useMemo(() => ({
-    activeOrders: groups.filter(g => g.activeOrder).length,
+    activeOrders: groups.filter((g) => g.activeOrder).length,
     members: groups.reduce((s, g) => s + g.members.length, 0),
-    openGroups: groups.filter(g => !g.activeOrder).length,
+    openGroups: groups.filter((g) => !g.activeOrder).length,
     totalFees: groups.reduce((s, g) => s + (g.activeOrder?.deliveryFee ?? 0), 0),
   }), [groups]);
 
   const handleCreate = (e: FormEvent) => {
     e.preventDefault();
-    if (!name || !creator) return;
-    createGroup({ name, location: loc, creator });
+    if (!name.trim() || !creator.trim()) {
+      setNotice('Isi nama grup dan nama kamu dulu.');
+      return;
+    }
+    const id = createGroup({ name: name.trim(), location: loc.trim(), creator: creator.trim() });
     setName(''); setLoc(''); setCreator('');
-    setNotice('Grup dibuat. Bagikan ID grup ke anggota lain.');
+    setNotice(`Grup jadi. Bagikan ID ini ke anggota: ${id}`);
   };
 
   const handleJoin = (e: FormEvent) => {
     e.preventDefault();
-    if (!joinId || !joinName) return;
-    joinGroup(joinId, joinName);
+    const id = joinId.trim();
+    if (!id || !joinName.trim()) {
+      setNotice('Isi ID grup dan nama kamu dulu.');
+      return;
+    }
+    if (!groups.some((g) => g.id === id)) {
+      setNotice('ID grup tidak ketemu. Salin persis dari yang dibagikan.');
+      return;
+    }
+    joinGroup(id, joinName);
     setJoinId(''); setJoinName('');
-    setNotice('Kamu sudah masuk ke grup.');
+    setNotice('Kamu sudah masuk grup.');
   };
 
-  const stats = [
-    { label: 'Pesanan aktif', value: String(metrics.activeOrders) },
-    { label: 'Anggota', value: String(metrics.members) },
-    { label: 'Grup terbuka', value: String(metrics.openGroups) },
-    { label: 'Total ongkir', value: formatRupiah(metrics.totalFees) },
-  ];
-
   return (
-    <>
-      <div className="waybill">
-        <Strip id="beranda" />
-        <div className="waybill__body">
-          <section className="section head" aria-label="Ringkasan grup">
-            <h1>
-              <span className="line"><span>Satu ongkir,</span></span>
-              <span className="line"><span>dibagi rata.</span></span>
-            </h1>
-            <Stamp>{metrics.activeOrders} pesanan jalan</Stamp>
+    <div className="page">
+      <section className="page__lead" aria-label="Kilat">
+        <h1>
+          <span className="line"><span>Satu ongkir,</span></span>
+          <span className="line"><span>dibagi rata.</span></span>
+        </h1>
+        <p className="lead-note">Satu kurir, satu ongkir, semua ikut bayar. Struknya langsung jadi.</p>
+      </section>
+
+      <div className="receipts">
+        <div className="receipt">
+          <ReceiptHead title="Kilat" meta="9 Des 2026" />
+          <section className="r-sec" aria-label="Angka grup">
+            <dl className="rows" style={{ marginTop: 0 }}>
+              <div><dt>Pesanan berjalan</dt><dd className="fig">{metrics.activeOrders}</dd></div>
+              <div><dt>Grup terbuka</dt><dd className="fig">{metrics.openGroups}</dd></div>
+              <div><dt>Anggota</dt><dd className="fig">{metrics.members}</dd></div>
+              <div className="grand"><dt>Ongkir berjalan</dt><dd className="fig">{formatRupiah(metrics.totalFees)}</dd></div>
+            </dl>
           </section>
 
-          <section className="stats section--tint" aria-label="Angka grup" style={{ borderBottom: 'var(--rule)' }}>
-            {stats.map((s) => (
-              <div key={s.label}>
-                <p className="label">{s.label}</p>
-                <p className="value">{s.value}</p>
-              </div>
-            ))}
-          </section>
+          <form onSubmit={handleCreate} className="r-sec form" aria-labelledby="create-heading">
+            <h2 id="create-heading" className="title">Buat grup</h2>
+            <div className="field-wrap">
+              <label htmlFor="group-name">Nama grup</label>
+              <input id="group-name" className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="Kos Melati Lt. 2" autoComplete="off" />
+            </div>
+            <div className="field-wrap">
+              <label htmlFor="group-location">Antar ke</label>
+              <input id="group-location" className="field" value={loc} onChange={(e) => setLoc(e.target.value)} placeholder="Jl. Melati No. 22, Jakarta Selatan" autoComplete="off" />
+            </div>
+            <div className="field-wrap">
+              <label htmlFor="group-creator">Nama kamu</label>
+              <input id="group-creator" className="field" value={creator} onChange={(e) => setCreator(e.target.value)} placeholder="Wulan" autoComplete="name" />
+            </div>
+            <button type="submit" className="btn btn--block">Buat grup</button>
+          </form>
 
-          <section className="forms">
-            <form onSubmit={handleCreate} aria-labelledby="create-heading">
-              <h2 id="create-heading" className="title">Buat grup</h2>
-              <div className="field-wrap">
-                <label htmlFor="group-name">Nama grup</label>
-                <input id="group-name" className="field" value={name} onChange={e => setName(e.target.value)} placeholder="Kos Melati Lt. 2" autoComplete="off" />
-              </div>
-              <div className="field-wrap">
-                <label htmlFor="group-location">Lokasi pengiriman</label>
-                <input id="group-location" className="field" value={loc} onChange={e => setLoc(e.target.value)} placeholder="Jl. Melati No. 22" autoComplete="off" />
-              </div>
-              <div className="field-wrap">
-                <label htmlFor="group-creator">Nama Anda</label>
-                <input id="group-creator" className="field" value={creator} onChange={e => setCreator(e.target.value)} placeholder="Nama Anda" autoComplete="name" />
-              </div>
-              <button type="submit" className="btn">Buat grup</button>
-            </form>
-
-            <form onSubmit={handleJoin} aria-labelledby="join-heading">
-              <h2 id="join-heading" className="title">Gabung grup</h2>
-              <div className="field-wrap">
-                <label htmlFor="join-id">ID grup</label>
-                <input id="join-id" className="field" value={joinId} onChange={e => setJoinId(e.target.value)} placeholder="kos-melati-lt-2" autoComplete="off" />
-              </div>
-              <div className="field-wrap">
-                <label htmlFor="join-name">Nama Anda</label>
-                <input id="join-name" className="field" value={joinName} onChange={e => setJoinName(e.target.value)} placeholder="Nama Anda" autoComplete="name" />
-              </div>
-              <button type="submit" className="btn btn--plain">Gabung</button>
-            </form>
-          </section>
+          <form onSubmit={handleJoin} className="r-sec form" aria-labelledby="join-heading">
+            <h2 id="join-heading" className="title">Gabung grup</h2>
+            <div className="field-wrap">
+              <label htmlFor="join-id">ID grup</label>
+              <input id="join-id" className="field fig" value={joinId} onChange={(e) => setJoinId(e.target.value)} placeholder="kos-melati-lt-2" autoComplete="off" />
+            </div>
+            <div className="field-wrap">
+              <label htmlFor="join-name">Nama kamu</label>
+              <input id="join-name" className="field" value={joinName} onChange={(e) => setJoinName(e.target.value)} placeholder="Tiara" autoComplete="name" />
+            </div>
+            <button type="submit" className="btn btn--plain btn--block">Gabung</button>
+          </form>
 
           <p role="status" aria-live="polite" className={notice ? 'notice' : 'sr-only'}>
             {notice && <Check size={18} aria-hidden="true" />}
             {notice}
           </p>
         </div>
-      </div>
 
-      <section className="waybill" aria-labelledby="groups-heading">
-        <Strip id="manifest" compact />
-        <div className="waybill__body">
-          <div className="section">
+        <section className="receipt" aria-labelledby="groups-heading">
+          <div className="r-sec">
             <h2 id="groups-heading" className="title">Grup aktif</h2>
           </div>
           {groups.length > 0 ? (
@@ -121,10 +119,9 @@ export default function HomePage() {
               {groups.map((g) => (
                 <li key={g.id}>
                   <Link href={`/group/${g.id}`} className="manifest__row">
-                    <span className="resi-no resi-no--sm">{resiNumber(g.id)}</span>
                     <span>
                       <span className="manifest__name">{g.name}</span>
-                      <span className="label" style={{ display: 'block' }}>
+                      <span className="manifest__meta">
                         {g.members.length} anggota{g.activeOrder ? `, ongkir ${formatRupiah(g.activeOrder.deliveryFee)}` : ''}
                       </span>
                     </span>
@@ -137,8 +134,8 @@ export default function HomePage() {
           ) : (
             <p className="empty">Belum ada grup. Buat satu di atas untuk mulai patungan ongkir.</p>
           )}
-        </div>
-      </section>
-    </>
+        </section>
+      </div>
+    </div>
   );
 }

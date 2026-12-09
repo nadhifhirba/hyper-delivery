@@ -111,19 +111,13 @@ export const calculateSplit = (order: ActiveOrder) => {
 export const buildWhatsAppSummary = (group: Group, order: ActiveOrder) => {
   const split = calculateSplit(order);
   const lines = [
-    `HYPER_DELIVERY — ${group.name}`,
-    `Lokasi: ${group.location}`,
-    `Platform: ${order.platform}`,
-    `Toko: ${order.store}`,
-    `Biaya antar: ${formatRupiah(order.deliveryFee)}`,
+    `Patungan ongkir ${group.name}`,
+    `${order.store} lewat ${order.platform}, antar ke ${group.location}`,
     '',
-    'Item pesanan:',
-    ...order.items.map((item) => `- ${item.name} · ${item.person} · ${formatRupiah(item.price)}`),
+    ...split.breakdown.map((row) => `${row.person}: ${formatRupiah(row.itemTotal)} + ongkir ${formatRupiah(row.deliveryShare)} = ${formatRupiah(row.total)}`),
     '',
-    'Pembagian tagihan:',
-    ...split.breakdown.map((row) => `- ${row.person}: ${formatRupiah(row.itemTotal)} + ongkir ${formatRupiah(row.deliveryShare)} = ${formatRupiah(row.total)}`),
-    '',
-    `Total pesanan: ${formatRupiah(split.grandTotal)}`,
+    `Ongkir ${formatRupiah(order.deliveryFee)} dibagi ${split.participantCount} orang. Total ${formatRupiah(split.grandTotal)}.`,
+    'Transfer ke yang pesan ya.',
   ];
 
   return lines.join('\n');
@@ -134,15 +128,15 @@ const seedGroups: Group[] = [
     id: 'kos-melati-lt-2',
     name: 'Kos Melati Lt. 2',
     location: 'Jl. Melati No. 22, Jakarta Selatan',
-    members: ['Alya', 'Rafi', 'Dina'],
+    members: ['Wulan', 'Anjas', 'Tiara'],
     activeOrder: {
       platform: 'GoFood',
-      store: 'Ayam Bakar Mang Ujang',
-      deliveryFee: 18000,
+      store: 'Ayam Bakar Pak Ujang',
+      deliveryFee: 17500,
       items: [
-        { id: 'item-1', name: 'Ayam Bakar Komplit', person: 'Alya', price: 32000 },
-        { id: 'item-2', name: 'Es Teh Manis', person: 'Alya', price: 7000 },
-        { id: 'item-3', name: 'Nasi Goreng Kampung', person: 'Rafi', price: 28000 },
+        { id: 'item-1', name: 'Ayam Bakar Komplit', person: 'Wulan', price: 32500 },
+        { id: 'item-2', name: 'Es Teh Manis', person: 'Wulan', price: 6500 },
+        { id: 'item-3', name: 'Nasi Goreng Kampung', person: 'Anjas', price: 27500 },
       ],
     },
   },
@@ -161,7 +155,7 @@ const seedGroups: Group[] = [
     activeOrder: {
       platform: 'GrabFood',
       store: 'Bakmi Langganan Pakde',
-      deliveryFee: 22000,
+      deliveryFee: 21000,
       items: [
         { id: 'item-4', name: 'Bakmi Pangsit', person: 'Iqbal', price: 29000 },
         { id: 'item-5', name: 'Pangsit Goreng', person: 'Maya', price: 18000 },
@@ -180,12 +174,12 @@ const seedHistory: HistoryOrder[] = [
     location: 'Jl. Melati No. 22, Jakarta Selatan',
     platform: 'GoFood',
     store: 'Sate Sore',
-    deliveryFee: 16000,
+    deliveryFee: 15500,
     items: [
-      { id: 'item-8', name: 'Sate Ayam', person: 'Alya', price: 25000 },
-      { id: 'item-9', name: 'Sop Buntut', person: 'Dina', price: 38000 },
+      { id: 'item-8', name: 'Sate Ayam', person: 'Wulan', price: 24500 },
+      { id: 'item-9', name: 'Sop Buntut', person: 'Tiara', price: 37500 },
     ],
-    completedAt: '2026-05-01T19:25:00.000Z',
+    completedAt: '2026-12-07T12:25:00.000Z',
   },
   {
     id: 'hist-002',
@@ -199,7 +193,7 @@ const seedHistory: HistoryOrder[] = [
       { id: 'item-10', name: 'Kopi Susu', person: 'Maya', price: 22000 },
       { id: 'item-11', name: 'Roti Bakar', person: 'Ferry', price: 19000 },
     ],
-    completedAt: '2026-05-01T21:10:00.000Z',
+    completedAt: '2026-12-08T03:40:00.000Z',
   },
 ];
 
