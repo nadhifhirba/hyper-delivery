@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useMemo, useState, type FormEvent } from 'react';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, Copy, Send } from 'lucide-react';
+import { Field, numberError } from '@/components/field';
 import { ReceiptHead } from '@/components/receipt';
 import { buildWhatsAppSummary, calculateSplit, formatRupiah, useHyperDeliveryStore } from '@/lib/store';
 
@@ -24,6 +25,9 @@ export default function GroupDetailPage() {
   const [itemPerson, setItemPerson] = useState('');
   const [itemPrice, setItemPrice] = useState('');
   const [status, setStatus] = useState('');
+  const [confirmDone, setConfirmDone] = useState(false);
+  const [feeLive, setFeeLive] = useState<string | null>(null);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
 
   const split = useMemo(() => (group?.activeOrder ? calculateSplit(group.activeOrder) : null), [group]);
   const summary = useMemo(() => {
@@ -50,12 +54,24 @@ export default function GroupDetailPage() {
     );
   }
 
+  const touch = (key: string) => setTouched((t) => ({ ...t, [key]: true }));
+  const feeRange = { label: 'Ongkir', min: 0, max: 200000 };
+  const startErr = {
+    store: storeName.trim() === '' ? 'Nama toko wajib diisi.' : '',
+    fee: numberError(deliveryFeeDraft, feeRange),
+  };
+  const startReason = startErr.store || startErr.fee;
+  const itemErr = {
+    name: itemName.trim() === '' ? 'Nama item wajib diisi.' : '',
+    person: itemPerson.trim() === '' ? 'Nama pemesan wajib diisi.' : '',
+    price: numberError(itemPrice, { label: 'Harga', min: 1, max: 5000000 }),
+  };
+  const itemReason = itemErr.name || itemErr.person || itemErr.price;
+  const liveFeeErr = feeLive === null ? '' : numberError(feeLive, feeRange);
+
   const handleStartOrder = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!storeName.trim() || !(Number(deliveryFeeDraft) >= 0) || deliveryFeeDraft === '') {
-      setStatus('Isi nama toko dan biaya antar dulu.');
-      return;
-    }
+    if (startReason) return;
     startOrder(group.id, {
       platform,
       store: storeName.trim(),
@@ -68,10 +84,7 @@ export default function GroupDetailPage() {
 
   const handleAddItem = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!itemName.trim() || !itemPerson.trim() || itemPrice === '') {
-      setStatus('Isi item, nama pemesan, dan harga dulu.');
-      return;
-    }
+    if (itemReason) return;
     addItem(group.id, {
       name: itemName.trim(),
       person: itemPerson.trim(),
@@ -84,9 +97,9 @@ export default function GroupDetailPage() {
   };
 
   const handleFeeChange = (value: string) => {
-    setDeliveryFeeDraft(value);
-    if (group.activeOrder) {
-      updateDeliveryFee(group.id, Number(value || 0));
+    setFeeLive(value);
+    if (group.activeOrder && !numberError(value, feeRange)) {
+      updateDeliveryFee(group.id, Number(value));
     }
   };
 
@@ -112,7 +125,7 @@ export default function GroupDetailPage() {
 
       <div className="receipts">
         <div className="receipt">
-          <ReceiptHead title="Kilat" meta="9 Des 2026" />
+          <ReceiptHead title="Kilat" meta="10 Des 2026" />
           <section className="r-sec">
             <div className="r-head">
               <h2 className="title">{order ? order.store : 'Belum ada pesanan'}</h2>
@@ -123,7 +136,7 @@ export default function GroupDetailPage() {
               <div><dt>Anggota</dt><dd className="fig">{group.members.length}</dd></div>
               <div><dt>Platform</dt><dd>{order ? order.platform : 'Belum dipilih'}</dd></div>
               <div><dt>Ongkir</dt><dd className="fig">{order ? formatRupiah(order.deliveryFee) : 'Belum diisi'}</dd></div>
-              <div><dt>Ikut bayar ongkir</dt><dd className="fig">{split ? split.participants.length : 0} orang</dd></div>
+              <div><dt>Ikut bayar</dt><dd className="fig">{split ? split.participants.length : 0} orang</dd></div>
             </dl>
             <div className="members" aria-label="Anggota grup">
               {group.members.map((member) => (
@@ -145,15 +158,10 @@ export default function GroupDetailPage() {
                     <option>Kurir Lokal</option>
                   </select>
                 </div>
-                <div className="field-wrap">
-                  <label htmlFor="store">Toko atau restoran</label>
-                  <input id="store" value={storeName} onChange={(event) => setStoreName(event.target.value)} className="field" placeholder="Ayam Bakar Pak Ujang" />
-                </div>
-                <div className="field-wrap">
-                  <label htmlFor="fee-start">Biaya antar (Rp)</label>
-                  <input id="fee-start" value={deliveryFeeDraft} onChange={(event) => setDeliveryFeeDraft(event.target.value)} type="number" min="0" inputMode="numeric" className="field fig" placeholder="17500" />
-                </div>
-                <button type="submit" className="btn btn--block">Mulai pesanan</button>
+                <Field id="store" label="Toko atau restoran" value={storeName} onChange={(event) => setStoreName(event.target.value)} onBlur={() => touch('store')} placeholder="Ayam Bakar Pak Ujang" error={touched.store ? startErr.store : ''} />
+                <Field id="fee-start" label="Ongkir (Rp)" figure value={deliveryFeeDraft} onChange={(event) => setDeliveryFeeDraft(event.target.value)} onBlur={() => touch('fee')} inputMode="numeric" placeholder="17500" error={touched.fee ? startErr.fee : ''} />
+                <button type="submit" className="btn btn--block" disabled={Boolean(startReason)}>Mulai pesanan</button>
+                {startReason ? <p className="why">Belum bisa mulai. {startReason}</p> : null}
               </form>
 
               <div className="r-sec">
@@ -170,22 +178,14 @@ export default function GroupDetailPage() {
             <>
               <form onSubmit={handleAddItem} className="r-sec form" aria-labelledby="item-heading">
                 <h2 id="item-heading" className="title">Tambah item</h2>
-                <div className="field-wrap">
-                  <label htmlFor="item-name">Item</label>
-                  <input id="item-name" value={itemName} onChange={(event) => setItemName(event.target.value)} className="field" placeholder="Nasi Goreng Kampung" />
-                </div>
-                <div className="field-wrap">
-                  <label htmlFor="item-person">Pemesan</label>
-                  <input id="item-person" value={itemPerson} onChange={(event) => setItemPerson(event.target.value)} className="field" placeholder="Anjas" list="members-list" />
-                  <datalist id="members-list">
-                    {group.members.map((m) => <option key={m} value={m} />)}
-                  </datalist>
-                </div>
-                <div className="field-wrap">
-                  <label htmlFor="item-price">Harga (Rp)</label>
-                  <input id="item-price" value={itemPrice} onChange={(event) => setItemPrice(event.target.value)} type="number" min="0" inputMode="numeric" className="field fig" placeholder="27500" />
-                </div>
-                <button type="submit" className="btn btn--block">Tambah item</button>
+                <Field id="item-name" label="Item" value={itemName} onChange={(event) => setItemName(event.target.value)} onBlur={() => touch('iname')} placeholder="Nasi Goreng Kampung" error={touched.iname ? itemErr.name : ''} />
+                <Field id="item-person" label="Pemesan" value={itemPerson} onChange={(event) => setItemPerson(event.target.value)} onBlur={() => touch('iperson')} placeholder="Anjas" list="members-list" error={touched.iperson ? itemErr.person : ''} />
+                <datalist id="members-list">
+                  {group.members.map((m) => <option key={m} value={m} />)}
+                </datalist>
+                <Field id="item-price" label="Harga (Rp)" figure value={itemPrice} onChange={(event) => setItemPrice(event.target.value)} onBlur={() => touch('iprice')} inputMode="numeric" placeholder="27500" error={touched.iprice ? itemErr.price : ''} />
+                <button type="submit" className="btn btn--block" disabled={Boolean(itemReason)}>Tambah item</button>
+                {itemReason ? <p className="why">Belum bisa ditambah. {itemReason}</p> : null}
               </form>
 
               <section className="r-sec" aria-labelledby="bill-heading">
@@ -224,17 +224,8 @@ export default function GroupDetailPage() {
 
               <section className="r-sec" aria-labelledby="split-heading">
                 <h2 id="split-heading" className="title">Ongkir dibagi rata</h2>
-                <div className="field-wrap" style={{ marginTop: 12 }}>
-                  <label htmlFor="fee-live">Biaya antar (Rp)</label>
-                  <input
-                    id="fee-live"
-                    value={deliveryFeeDraft || String(order.deliveryFee)}
-                    onChange={(event) => handleFeeChange(event.target.value)}
-                    type="number"
-                    min="0"
-                    inputMode="numeric"
-                    className="field fig"
-                  />
+                <div style={{ marginTop: 12 }}>
+                  <Field id="fee-live" label="Ongkir (Rp)" figure value={feeLive ?? String(order.deliveryFee)} onChange={(event) => handleFeeChange(event.target.value)} inputMode="numeric" error={liveFeeErr} />
                 </div>
                 <p className="rule-note">
                   {split && split.participants.length > 0 ? (
@@ -270,7 +261,15 @@ export default function GroupDetailPage() {
                   </button>
                 </div>
                 <div className="btn-row">
-                  <button type="button" onClick={() => completeOrder(group.id)} className="btn btn--plain">Selesaikan pesanan</button>
+                  {confirmDone ? (
+                    <>
+                      <button type="button" onClick={() => { completeOrder(group.id); setConfirmDone(false); setFeeLive(null); }} className="btn btn--danger">Ya, tutup pesanan</button>
+                      <button type="button" onClick={() => setConfirmDone(false)} className="btn btn--plain">Batal</button>
+                      <p className="why">Pesanan pindah ke Riwayat dan item di struk ini dikosongkan.</p>
+                    </>
+                  ) : (
+                    <button type="button" onClick={() => setConfirmDone(true)} className="btn btn--plain">Tutup pesanan</button>
+                  )}
                 </div>
               </section>
             </>

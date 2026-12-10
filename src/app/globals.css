@@ -7,11 +7,15 @@
   --ink-soft: #3b3b3b;
   --ink-on-yellow: #2a2600;
   --paper: #ffffff;
+  --bad: #b3261e;
+  --off: #e6e3c8;
+  --bad-wash: #fff2ee;
+  --on-bad: #fffdf0;
   --paper-hover: #fffbd0;
   --placeholder: #5a5a5a;
   --line: 2px dashed var(--ink);
-  --font-body: var(--font-rubik), "Rubik", system-ui, sans-serif;
-  --font-figure: var(--font-receipt), "Space Mono", monospace;
+  --font-body: "Rubik", system-ui, sans-serif;
+  --font-figure: "Space Mono", ui-monospace, monospace;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -113,12 +117,6 @@ main { flex: 1; padding: 40px 0 72px; outline: none; }
 .nav__link:active { background: var(--ink); color: var(--yellow); }
 .nav__link[aria-current="page"] { background: var(--ink); color: var(--yellow); }
 
-.app-footer {
-  padding: 20px 0 32px;
-  border-top: 4px solid var(--ink);
-  color: var(--ink-on-yellow);
-  font-weight: 500;
-}
 
 /* Page: headline on the yellow, the receipt column beside it */
 .page {
@@ -129,11 +127,11 @@ main { flex: 1; padding: 40px 0 72px; outline: none; }
 }
 .page__lead { position: sticky; top: 32px; min-width: 0; }
 .page__lead h1 {
-  font-size: clamp(2.75rem, 6vw, 5.25rem);
+  font-size: clamp(2.75rem, 6.6vw, 6rem);
   line-height: 1.04;
   letter-spacing: -0.03em;
   text-transform: uppercase;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 .page__lead h1.is-long { font-size: clamp(2.5rem, 5vw, 4.25rem); }
 .page__lead .line { display: block; overflow: hidden; padding-bottom: 0.06em; }
@@ -187,7 +185,7 @@ main { flex: 1; padding: 40px 0 72px; outline: none; }
 .r-brand { display: inline-flex; align-items: center; gap: 6px; font-weight: 900; font-size: 1.25rem; letter-spacing: -0.02em; }
 .r-brand .bolt-sm { height: 1.1rem; width: auto; }
 
-.label { font-size: 0.875rem; font-weight: 500; color: var(--ink-soft); }
+.label { font-size: 1rem; font-weight: 500; color: var(--ink); }
 .sub { color: var(--ink-soft); margin-top: 4px; }
 .title { font-size: 1.375rem; font-weight: 900; line-height: 1.2; letter-spacing: -0.015em; }
 .fig { font-family: var(--font-figure); font-variant-numeric: tabular-nums; font-weight: 700; }
@@ -214,7 +212,7 @@ main { flex: 1; padding: 40px 0 72px; outline: none; }
 .forms-split { display: flex; flex-direction: column; }
 .form { display: flex; flex-direction: column; gap: 14px; }
 .field-wrap { display: flex; flex-direction: column; gap: 6px; }
-.field-wrap > label { font-size: 0.875rem; font-weight: 700; }
+.field-wrap > label { font-size: 1.125rem; font-weight: 700; line-height: 1.3; }
 
 .field {
   width: 100%;
@@ -264,7 +262,7 @@ textarea.field { height: auto; padding: 12px; line-height: 1.6; resize: vertical
 }
 .btn:hover { background: var(--yellow); color: var(--ink); }
 .btn:active { transform: translate(2px, 2px); }
-.btn:disabled { cursor: not-allowed; opacity: 0.5; }
+.btn:disabled { cursor: not-allowed; background: var(--off); border-style: dashed; color: var(--ink-soft); }
 .btn--plain { background: var(--paper); color: var(--ink); }
 .btn--plain:hover { background: var(--ink); color: var(--yellow); }
 .btn--block { width: 100%; }
@@ -307,7 +305,7 @@ textarea.field { height: auto; padding: 12px; line-height: 1.6; resize: vertical
 .manifest__row:hover { background: var(--yellow); }
 .manifest__row:active { background: var(--yellow-deep); }
 .manifest__row:focus-visible { outline-offset: -4px; }
-.manifest__name { display: block; font-size: 1.125rem; font-weight: 900; line-height: 1.25; }
+.manifest__name { display: block; font-size: 1.25rem; font-weight: 900; line-height: 1.25; }
 .manifest__meta { display: block; color: var(--ink-soft); font-size: 0.9375rem; }
 .empty { padding: 28px; }
 
@@ -355,6 +353,9 @@ textarea.field { height: auto; padding: 12px; line-height: 1.6; resize: vertical
   to { opacity: 1; transform: translateY(0); }
 }
 
+body .desk-br { display: none; }
+@media (min-width: 961px) { body .desk-br { display: inline; } }
+
 @media (max-width: 960px) {
   .page { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .page__lead { position: static; }
@@ -382,3 +383,10 @@ textarea.field { height: auto; padding: 12px; line-height: 1.6; resize: vertical
     transition-duration: 0.01ms !important;
   }
 }
+
+.field--bad { border-color: var(--bad); background-color: var(--bad-wash); }
+.field-err { color: var(--bad); font-size: 1rem; font-weight: 700; }
+.why { margin: 0; color: var(--ink); font-size: 1rem; font-weight: 500; }
+.btn--danger { background: var(--bad); border-color: var(--bad); color: var(--on-bad); }
+.btn--danger:hover { background: var(--on-bad); color: var(--bad); }
+.btn:disabled:hover { background: var(--off); color: var(--ink-soft); }
