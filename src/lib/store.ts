@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
 
 export type DeliveryItem = {
   id: string;
@@ -201,7 +202,7 @@ const seedHistory: HistoryOrder[] = [
   },
 ];
 
-export const useHyperDeliveryStore = create<HyperDeliveryStore>((set) => ({
+export const useHyperDeliveryStore = create<HyperDeliveryStore>()(persist((set) => ({
   groups: seedGroups,
   history: seedHistory,
   createGroup: (input) => {
@@ -309,4 +310,9 @@ export const useHyperDeliveryStore = create<HyperDeliveryStore>((set) => ({
         ),
       };
     }),
+}), {
+  name: 'kilat-grup-v1',
+  storage: createJSONStorage(() => localStorage),
+  partialize: (state) => ({ groups: state.groups, history: state.history }),
+  skipHydration: true,
 }));

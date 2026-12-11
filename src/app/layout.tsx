@@ -9,6 +9,7 @@ import '@fontsource/space-mono/latin-400.css';
 import '@fontsource/space-mono/latin-700.css';
 import { Nav } from '@/components/nav';
 import { Bolt } from '@/components/bolt';
+import { StoreSync } from '@/components/store-sync';
 import './globals.css';
 
 
@@ -31,13 +32,13 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <div className="shell">
           <header className="app-header">
             <Link href="/" className="wordmark" aria-label="Kilat, beranda">
-              <span aria-hidden="true">K</span>
               <Bolt className="wordmark__bolt" />
-              <span aria-hidden="true">LAT</span>
+              <span aria-hidden="true">KILAT</span>
             </Link>
             <Nav />
           </header>
           <main id="content" tabIndex={-1}>{children}</main>
+          <StoreSync />
         </div>
       </body>
     </html>

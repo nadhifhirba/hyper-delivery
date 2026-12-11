@@ -99,7 +99,8 @@ main { flex: 1; padding: 40px 0 72px; outline: none; }
   letter-spacing: -0.03em;
   white-space: nowrap;
 }
-.wordmark__bolt { height: 1.55rem; width: auto; margin: 0 0.12em 0 0.08em; transform: skewX(-6deg); }
+.wordmark { gap: 0.3em; }
+.wordmark__bolt { height: 1.55rem; width: auto; flex: none; transform: skewX(-6deg); }
 .wordmark:hover .wordmark__bolt { transform: skewX(-6deg) translateY(-2px); }
 .wordmark__bolt { transition: transform 160ms var(--ease-out); }
 
@@ -372,6 +373,18 @@ textarea.field { height: auto; padding: 12px; line-height: 1.6; resize: vertical
 .lead-board__fee { grid-row: 1; grid-column: 2; }
 .lead-board__meta { grid-column: 1 / -1; color: var(--ink-on-yellow); font-size: 0.9375rem; }
 .lead-board__empty { padding: 14px 0; border-top: var(--line); color: var(--ink-on-yellow); }
+
+.ref-link { display: inline-flex; align-items: baseline; gap: 8px; border-bottom: 2px solid var(--ink); }
+.ref-link:hover { background: var(--yellow); }
+.ref-link__hint { font-family: var(--font-body, inherit); font-size: 0.875rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+#fee-live { scroll-margin-top: 120px; }
+
+@media (min-width: 1100px) {
+  .page--group { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .page--group .page__lead { position: static; }
+  .page--group .receipts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; padding-right: 6px; }
+  .page--group .receipts > .receipt:last-child { position: sticky; top: 24px; }
+}
 
 body .desk-br { display: none; }
 @media (min-width: 961px) { body .desk-br { display: inline; } }
