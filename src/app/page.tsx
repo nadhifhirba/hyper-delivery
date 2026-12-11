@@ -28,6 +28,8 @@ export default function HomePage() {
     totalFees: groups.reduce((s, g) => s + (g.activeOrder?.deliveryFee ?? 0), 0),
   }), [groups]);
 
+  const liveGroups = groups.filter((g) => g.activeOrder);
+
   const createErr = {
     name: name.trim() === '' ? 'Nama grup wajib diisi.' : name.trim().length > 40 ? 'Nama grup maksimal 40 huruf.' : '',
     creator: creator.trim() === '' ? 'Nama kamu wajib diisi.' : creator.trim().length > 30 ? 'Nama maksimal 30 huruf.' : '',
@@ -67,25 +69,45 @@ export default function HomePage() {
           <span className="line"><span>dibagi <br className="desk-br" />rata.</span></span>
         </h1>
         <p className="lead-note">Satu kurir, satu ongkir, semua ikut bayar. Struknya langsung jadi.</p>
+        <section className="lead-board" aria-labelledby="live-heading">
+          <h2 id="live-heading" className="lead-board__title">Sedang dipesan</h2>
+          {liveGroups.length > 0 ? (
+            <ul className="lead-board__list">
+              {liveGroups.map((g) => (
+                <li key={g.id}>
+                  <Link href={`/group/${g.id}`} className="lead-board__row">
+                    <span className="lead-board__name">{g.name}</span>
+                    <span className="lead-board__meta">
+                      {g.activeOrder?.store} lewat {g.activeOrder?.platform}, {g.activeOrder?.items.length ?? 0} item
+                    </span>
+                    <span className="lead-board__fee fig">{formatRupiah(g.activeOrder?.deliveryFee ?? 0)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="lead-board__empty">Belum ada pesanan berjalan. Buka grup dan mulai pesanan dari sana.</p>
+          )}
+        </section>
       </section>
 
       <div className="receipts">
         <div className="receipt">
-          <ReceiptHead title="Kilat" meta="10 Des 2026" />
+          <ReceiptHead title="Kilat" />
 
           <form onSubmit={handleCreate} className="r-sec form" aria-labelledby="create-heading" noValidate>
             <h2 id="create-heading" className="title">Buat grup</h2>
-            <Field id="group-name" label="Nama grup" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => touch('name')} placeholder="Kos Melati Lt. 2" autoComplete="off" error={touched.name ? createErr.name : ''} />
-            <Field id="group-location" label="Antar ke" value={loc} onChange={(e) => setLoc(e.target.value)} placeholder="Jl. Melati No. 22, Jakarta Selatan" autoComplete="off" />
-            <Field id="group-creator" label="Nama kamu" value={creator} onChange={(e) => setCreator(e.target.value)} onBlur={() => touch('creator')} placeholder="Wulan" autoComplete="name" error={touched.creator ? createErr.creator : ''} />
+            <Field id="group-name" label="Nama grup" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => touch('name')} placeholder="Contoh: Kos Melati Lt. 2" autoComplete="off" error={touched.name ? createErr.name : ''} />
+            <Field id="group-location" label="Antar ke" value={loc} onChange={(e) => setLoc(e.target.value)} placeholder="Contoh: Jl. Melati No. 22, Jakarta Selatan" autoComplete="off" />
+            <Field id="group-creator" label="Nama kamu" value={creator} onChange={(e) => setCreator(e.target.value)} onBlur={() => touch('creator')} placeholder="Contoh: Wulan" autoComplete="name" error={touched.creator ? createErr.creator : ''} />
             <button type="submit" className="btn btn--block" disabled={Boolean(createReason)}>Buat grup</button>
             {createReason ? <p className="why">Belum bisa dibuat. {createReason}</p> : null}
           </form>
 
           <form onSubmit={handleJoin} className="r-sec form" aria-labelledby="join-heading" noValidate>
             <h2 id="join-heading" className="title">Gabung grup</h2>
-            <Field id="join-id" label="ID grup" figure value={joinId} onChange={(e) => setJoinId(e.target.value)} onBlur={() => touch('joinId')} placeholder="kos-melati-lt-2" autoComplete="off" error={touched.joinId ? joinErr.id : ''} />
-            <Field id="join-name" label="Nama kamu" value={joinName} onChange={(e) => setJoinName(e.target.value)} onBlur={() => touch('joinName')} placeholder="Tiara" autoComplete="name" error={touched.joinName ? joinErr.name : ''} />
+            <Field id="join-id" label="ID grup" figure value={joinId} onChange={(e) => setJoinId(e.target.value)} onBlur={() => touch('joinId')} placeholder="Contoh: kos-melati-lt-2" autoComplete="off" error={touched.joinId ? joinErr.id : ''} />
+            <Field id="join-name" label="Nama kamu" value={joinName} onChange={(e) => setJoinName(e.target.value)} onBlur={() => touch('joinName')} placeholder="Contoh: Tiara" autoComplete="name" error={touched.joinName ? joinErr.name : ''} />
             <button type="submit" className="btn btn--plain btn--block" disabled={Boolean(joinReason)}>Gabung</button>
             {joinReason ? <p className="why">Belum bisa gabung. {joinReason}</p> : null}
           </form>

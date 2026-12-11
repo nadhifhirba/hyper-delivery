@@ -56,7 +56,7 @@ export default function HistoryPage() {
                   <tbody>
                     {order.items.map((item) => (
                       <tr key={item.id}>
-                        <td>{item.name} <span className="label">{item.person}</span></td>
+                        <td>{item.name}<span className="ledger__who">{item.person}</span></td>
                         <td className="num fig">{formatRupiah(item.price)}</td>
                       </tr>
                     ))}
@@ -72,7 +72,7 @@ export default function HistoryPage() {
                   <tbody>
                     {split.breakdown.map((row) => (
                       <tr key={row.person}>
-                        <td>{row.person} <span className="label fig">{formatRupiah(row.itemTotal)} + {formatRupiah(row.deliveryShare)}</span></td>
+                        <td>{row.person}<span className="ledger__who fig">{formatRupiah(row.itemTotal)} + ongkir {formatRupiah(row.deliveryShare)}</span></td>
                         <td className="num fig">{formatRupiah(row.total)}</td>
                       </tr>
                     ))}

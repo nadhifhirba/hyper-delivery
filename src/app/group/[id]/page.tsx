@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useMemo, useState, type FormEvent } from 'react';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, Copy, Send } from 'lucide-react';
-import { Field, numberError } from '@/components/field';
+import { Field, normalizeAmount, numberError } from '@/components/field';
 import { ReceiptHead } from '@/components/receipt';
 import { buildWhatsAppSummary, calculateSplit, formatRupiah, useHyperDeliveryStore } from '@/lib/store';
 
@@ -75,7 +75,7 @@ export default function GroupDetailPage() {
     startOrder(group.id, {
       platform,
       store: storeName.trim(),
-      deliveryFee: Number(deliveryFeeDraft),
+      deliveryFee: Number(normalizeAmount(deliveryFeeDraft)),
     });
     setStatus('Pesanan dimulai. Sekarang masukkan item.');
     setStoreName('');
@@ -88,7 +88,7 @@ export default function GroupDetailPage() {
     addItem(group.id, {
       name: itemName.trim(),
       person: itemPerson.trim(),
-      price: Number(itemPrice),
+      price: Number(normalizeAmount(itemPrice)),
     });
     setItemName('');
     setItemPerson('');
@@ -99,7 +99,7 @@ export default function GroupDetailPage() {
   const handleFeeChange = (value: string) => {
     setFeeLive(value);
     if (group.activeOrder && !numberError(value, feeRange)) {
-      updateDeliveryFee(group.id, Number(value));
+      updateDeliveryFee(group.id, Number(normalizeAmount(value)));
     }
   };
 
@@ -114,6 +114,7 @@ export default function GroupDetailPage() {
   const order = group.activeOrder;
   const idle = order && split ? group.members.filter((m) => !split.participants.includes(m)) : [];
   const longName = group.name.length > 14;
+  const canClose = Boolean(order && order.items.length > 0);
 
   return (
     <div className="page">
@@ -125,7 +126,7 @@ export default function GroupDetailPage() {
 
       <div className="receipts">
         <div className="receipt">
-          <ReceiptHead title="Kilat" meta="10 Des 2026" />
+          <ReceiptHead title="Kilat" />
           <section className="r-sec">
             <div className="r-head">
               <h2 className="title">{order ? order.store : 'Belum ada pesanan'}</h2>
@@ -158,8 +159,8 @@ export default function GroupDetailPage() {
                     <option>Kurir Lokal</option>
                   </select>
                 </div>
-                <Field id="store" label="Toko atau restoran" value={storeName} onChange={(event) => setStoreName(event.target.value)} onBlur={() => touch('store')} placeholder="Ayam Bakar Pak Ujang" error={touched.store ? startErr.store : ''} />
-                <Field id="fee-start" label="Ongkir (Rp)" figure value={deliveryFeeDraft} onChange={(event) => setDeliveryFeeDraft(event.target.value)} onBlur={() => touch('fee')} inputMode="numeric" placeholder="17500" error={touched.fee ? startErr.fee : ''} />
+                <Field id="store" label="Toko atau restoran" value={storeName} onChange={(event) => setStoreName(event.target.value)} onBlur={() => touch('store')} placeholder="Contoh: Ayam Bakar Pak Ujang" error={touched.store ? startErr.store : ''} />
+                <Field id="fee-start" label="Ongkir (Rp)" figure value={deliveryFeeDraft} onChange={(event) => setDeliveryFeeDraft(event.target.value)} onBlur={() => touch('fee')} inputMode="numeric" placeholder="Contoh: 17500" error={touched.fee ? startErr.fee : ''} />
                 <button type="submit" className="btn btn--block" disabled={Boolean(startReason)}>Mulai pesanan</button>
                 {startReason ? <p className="why">Belum bisa mulai. {startReason}</p> : null}
               </form>
@@ -178,12 +179,12 @@ export default function GroupDetailPage() {
             <>
               <form onSubmit={handleAddItem} className="r-sec form" aria-labelledby="item-heading">
                 <h2 id="item-heading" className="title">Tambah item</h2>
-                <Field id="item-name" label="Item" value={itemName} onChange={(event) => setItemName(event.target.value)} onBlur={() => touch('iname')} placeholder="Nasi Goreng Kampung" error={touched.iname ? itemErr.name : ''} />
-                <Field id="item-person" label="Pemesan" value={itemPerson} onChange={(event) => setItemPerson(event.target.value)} onBlur={() => touch('iperson')} placeholder="Anjas" list="members-list" error={touched.iperson ? itemErr.person : ''} />
+                <Field id="item-name" label="Item" value={itemName} onChange={(event) => setItemName(event.target.value)} onBlur={() => touch('iname')} placeholder="Contoh: Nasi Goreng Kampung" error={touched.iname ? itemErr.name : ''} />
+                <Field id="item-person" label="Pemesan" value={itemPerson} onChange={(event) => setItemPerson(event.target.value)} onBlur={() => touch('iperson')} placeholder="Contoh: Anjas" list="members-list" error={touched.iperson ? itemErr.person : ''} />
                 <datalist id="members-list">
                   {group.members.map((m) => <option key={m} value={m} />)}
                 </datalist>
-                <Field id="item-price" label="Harga (Rp)" figure value={itemPrice} onChange={(event) => setItemPrice(event.target.value)} onBlur={() => touch('iprice')} inputMode="numeric" placeholder="27500" error={touched.iprice ? itemErr.price : ''} />
+                <Field id="item-price" label="Harga (Rp)" figure value={itemPrice} onChange={(event) => setItemPrice(event.target.value)} onBlur={() => touch('iprice')} inputMode="numeric" placeholder="Contoh: 27500" error={touched.iprice ? itemErr.price : ''} />
                 <button type="submit" className="btn btn--block" disabled={Boolean(itemReason)}>Tambah item</button>
                 {itemReason ? <p className="why">Belum bisa ditambah. {itemReason}</p> : null}
               </form>
@@ -231,11 +232,13 @@ export default function GroupDetailPage() {
                   {split && split.participants.length > 0 ? (
                     <>
                       <span className="fig">{formatRupiah(order.deliveryFee)} ÷ {split.participants.length}</span> = <span className="fig">{formatRupiah(split.deliveryShare)}</span> per orang.
+                      {split.remainder > 0 && <> Sisa <span className="fig">{formatRupiah(split.remainder)}</span> masuk ke tagihan {split.participants.slice(0, split.remainder).join(', ')}.</>}
                       {idle.length > 0 && <> {idle.join(', ')} belum pesan, jadi belum kena ongkir.</>}
                     </>
                   ) : (
                     <>Ongkir baru dibagi setelah ada item. Yang belum pesan tidak ikut bayar ongkir.</>
                   )}
+                  {liveFeeErr && <> Struk tetap memakai ongkir <span className="fig">{formatRupiah(order.deliveryFee)}</span> sampai angka baru benar.</>}
                 </p>
               </section>
 
@@ -268,7 +271,10 @@ export default function GroupDetailPage() {
                       <p className="why">Pesanan pindah ke Riwayat dan item di struk ini dikosongkan.</p>
                     </>
                   ) : (
-                    <button type="button" onClick={() => setConfirmDone(true)} className="btn btn--plain">Tutup pesanan</button>
+                    <>
+                      <button type="button" onClick={() => setConfirmDone(true)} className="btn btn--plain" disabled={!canClose} aria-describedby={canClose ? undefined : 'close-why'}>Tutup pesanan</button>
+                      {!canClose && <p id="close-why" className="why">Belum bisa ditutup. Tambahkan minimal satu item dulu, pesanan kosong tidak masuk Riwayat.</p>}
+                    </>
                   )}
                 </div>
               </section>

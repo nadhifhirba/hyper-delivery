@@ -83,16 +83,19 @@ export const uniqueParticipants = (items: DeliveryItem[]) =>
 export const calculateSplit = (order: ActiveOrder) => {
   const participants = uniqueParticipants(order.items);
   const participantCount = Math.max(participants.length, 1);
-  const deliveryShare = order.deliveryFee / participantCount;
+  const deliveryShare = Math.floor(order.deliveryFee / participantCount);
+  const remainder = order.deliveryFee - deliveryShare * participantCount;
 
-  const breakdown = participants.map((person) => {
-    const itemTotal = order.items.filter((item) => item.person.trim() === person).reduce((sum, item) => sum + item.price, 0);
+  const breakdown = participants.map((person, index) => {
+    const items = order.items.filter((item) => item.person.trim() === person);
+    const itemTotal = items.reduce((sum, item) => sum + item.price, 0);
+    const share = deliveryShare + (index < remainder ? 1 : 0);
     return {
       person,
       itemTotal,
-      deliveryShare,
-      total: itemTotal + deliveryShare,
-      items: order.items.filter((item) => item.person.trim() === person),
+      deliveryShare: share,
+      total: itemTotal + share,
+      items,
     };
   });
 
@@ -102,6 +105,7 @@ export const calculateSplit = (order: ActiveOrder) => {
     participants,
     participantCount,
     deliveryShare,
+    remainder,
     breakdown,
     totalItems,
     grandTotal: totalItems + order.deliveryFee,
@@ -282,7 +286,7 @@ export const useHyperDeliveryStore = create<HyperDeliveryStore>((set) => ({
   completeOrder: (groupId) =>
     set((state) => {
       const target = state.groups.find((group) => group.id === groupId);
-      if (!target?.activeOrder) return state;
+      if (!target?.activeOrder || target.activeOrder.items.length === 0) return state;
 
       const completedOrder: HistoryOrder = {
         id: formatId('hist', target.name),

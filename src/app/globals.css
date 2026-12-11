@@ -12,7 +12,7 @@
   --bad-wash: #fff2ee;
   --on-bad: #fffdf0;
   --paper-hover: #fffbd0;
-  --placeholder: #5a5a5a;
+  --placeholder: #8a8a8a;
   --line: 2px dashed var(--ink);
   --font-body: "Rubik", system-ui, sans-serif;
   --font-figure: "Space Mono", ui-monospace, monospace;
@@ -328,6 +328,8 @@ textarea.field { height: auto; padding: 12px; line-height: 1.6; resize: vertical
 .ledger tbody td { border-top: 2px dotted var(--ink); }
 .ledger tbody tr:first-child td { border-top: 0; }
 .ledger .num { text-align: right; white-space: nowrap; }
+.ledger__who { display: block; margin-top: 2px; font-size: 0.9375rem; font-weight: 500; color: var(--ink-soft); }
+.ledger__who.fig { font-weight: 400; }
 
 .wa-box > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; }
 .wa-box textarea { margin-top: 8px; }
@@ -353,12 +355,31 @@ textarea.field { height: auto; padding: 12px; line-height: 1.6; resize: vertical
   to { opacity: 1; transform: translateY(0); }
 }
 
+.lead-board { margin-top: 48px; max-width: 30rem; border-top: 4px solid var(--ink); }
+.lead-board__title { padding: 14px 0 10px; font-size: 1rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.lead-board__list { margin: 0; padding: 0; list-style: none; }
+.lead-board__list li { border-top: var(--line); }
+.lead-board__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 16px;
+  align-items: baseline;
+  padding: 14px 8px;
+  transition: background-color 160ms var(--ease-out);
+}
+.lead-board__row:hover { background: var(--yellow-deep); }
+.lead-board__name { font-size: 1.25rem; font-weight: 900; line-height: 1.25; }
+.lead-board__fee { grid-row: 1; grid-column: 2; }
+.lead-board__meta { grid-column: 1 / -1; color: var(--ink-on-yellow); font-size: 0.9375rem; }
+.lead-board__empty { padding: 14px 0; border-top: var(--line); color: var(--ink-on-yellow); }
+
 body .desk-br { display: none; }
 @media (min-width: 961px) { body .desk-br { display: inline; } }
 
 @media (max-width: 960px) {
   .page { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .page__lead { position: static; }
+  .lead-board { display: none; }
   .receipts { max-width: 600px; }
 }
 

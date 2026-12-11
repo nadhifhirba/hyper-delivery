@@ -23,10 +23,15 @@ export function Field({ id, label, error, figure, className, ...rest }: FieldPro
   );
 }
 
+export function normalizeAmount(raw: string) {
+  const text = raw.trim().replace(/^rp\s*/i, '');
+  return /^\d{1,3}(\.\d{3})+$/.test(text) ? text.replace(/\./g, '') : text;
+}
+
 export function numberError(raw: string, opts: { label: string; min: number; max: number }): string {
-  const text = raw.trim();
+  const text = normalizeAmount(raw);
   if (text === '') return `${opts.label} wajib diisi.`;
-  if (!/^-?\d+$/.test(text)) return `${opts.label} harus angka bulat, tanpa titik atau huruf.`;
+  if (!/^-?\d+$/.test(text)) return `${opts.label} harus angka bulat, tanpa huruf atau koma.`;
   const value = Number(text);
   if (value < 0) return `${opts.label} tidak boleh minus.`;
   if (value < opts.min) return `${opts.label} minimal ${opts.min.toLocaleString('id-ID')}.`;
