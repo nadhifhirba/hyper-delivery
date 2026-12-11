@@ -57,6 +57,8 @@ type HyperDeliveryStore = {
   startOrder: (groupId: string, order: StartOrderInput) => void;
   updateDeliveryFee: (groupId: string, deliveryFee: number) => void;
   addItem: (groupId: string, item: AddItemInput) => void;
+  removeItem: (groupId: string, itemId: string) => DeliveryItem | null;
+  restoreItem: (groupId: string, item: DeliveryItem, index: number) => void;
   completeOrder: (groupId: string) => void;
 };
 
@@ -69,7 +71,18 @@ const slugify = (value: string) =>
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-');
 
-const formatId = (prefix: string, value: string) => `${prefix}-${slugify(value)}-${Math.floor(Date.now() / 1000).toString(36)}`;
+let idSeq = 0;
+const formatId = (prefix: string, value: string) => {
+  idSeq += 1;
+  return `${prefix}-${slugify(value)}-${Math.floor(Date.now() / 1000).toString(36)}${idSeq.toString(36)}`;
+};
+
+export const matchMember = (members: string[], name: string) => {
+  const clean = name.trim().replace(/\s+/g, ' ');
+  return members.find((m) => m.toLowerCase() === clean.toLowerCase()) ?? clean;
+};
+
+export const shareFor = (fee: number, people: number) => Math.ceil(fee / Math.max(people, 1));
 
 export const formatRupiah = (value: number) =>
   new Intl.NumberFormat('id-ID', {
@@ -122,6 +135,7 @@ export const buildWhatsAppSummary = (group: Group, order: ActiveOrder) => {
     ...split.breakdown.map((row) => `${row.person}: ${formatRupiah(row.itemTotal)} + ongkir ${formatRupiah(row.deliveryShare)} = ${formatRupiah(row.total)}`),
     '',
     `Ongkir ${formatRupiah(order.deliveryFee)} dibagi ${split.participantCount} orang. Total ${formatRupiah(split.grandTotal)}.`,
+    ...(split.participants.length > 1 ? [`Pesan bareng menghemat ongkir ${formatRupiah(order.deliveryFee * (split.participants.length - 1))} dibanding pesan sendiri-sendiri.`] : []),
     'Transfer ke yang pesan ya.',
   ];
 
@@ -202,7 +216,7 @@ const seedHistory: HistoryOrder[] = [
   },
 ];
 
-export const useHyperDeliveryStore = create<HyperDeliveryStore>()(persist((set) => ({
+export const useHyperDeliveryStore = create<HyperDeliveryStore>()(persist((set, get) => ({
   groups: seedGroups,
   history: seedHistory,
   createGroup: (input) => {
@@ -266,9 +280,10 @@ export const useHyperDeliveryStore = create<HyperDeliveryStore>()(persist((set) 
     set((state) => ({
       groups: state.groups.map((group) => {
         if (group.id !== groupId || !group.activeOrder) return group;
+        const person = matchMember(group.members, item.person);
         return {
           ...group,
-          members: Array.from(new Set([...group.members, item.person.trim()].filter(Boolean))),
+          members: Array.from(new Set([...group.members, person].filter(Boolean))),
           activeOrder: {
             ...group.activeOrder,
             items: [
@@ -276,12 +291,34 @@ export const useHyperDeliveryStore = create<HyperDeliveryStore>()(persist((set) 
               {
                 id: formatId('item', item.name),
                 name: item.name,
-                person: item.person.trim(),
+                person,
                 price: item.price,
               },
             ],
           },
         };
+      }),
+    })),
+  removeItem: (groupId, itemId) => {
+    const order = get().groups.find((group) => group.id === groupId)?.activeOrder;
+    const item = order?.items.find((entry) => entry.id === itemId) ?? null;
+    if (!item) return null;
+    set((state) => ({
+      groups: state.groups.map((group) =>
+        group.id !== groupId || !group.activeOrder
+          ? group
+          : { ...group, activeOrder: { ...group.activeOrder, items: group.activeOrder.items.filter((entry) => entry.id !== itemId) } },
+      ),
+    }));
+    return item;
+  },
+  restoreItem: (groupId, item, index) =>
+    set((state) => ({
+      groups: state.groups.map((group) => {
+        if (group.id !== groupId || !group.activeOrder || group.activeOrder.items.some((entry) => entry.id === item.id)) return group;
+        const items = [...group.activeOrder.items];
+        items.splice(Math.min(index, items.length), 0, item);
+        return { ...group, activeOrder: { ...group.activeOrder, items } };
       }),
     })),
   completeOrder: (groupId) =>

@@ -3,11 +3,11 @@
 import Link from 'next/link';
 import { useMemo, useState, type FormEvent } from 'react';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, Copy, Send } from 'lucide-react';
+import { ArrowLeft, Copy, Send, X } from 'lucide-react';
 import { Field, normalizeAmount, numberError } from '@/components/field';
 import { ReceiptHead } from '@/components/receipt';
 import { useStoreHydrated } from '@/components/store-sync';
-import { buildWhatsAppSummary, calculateSplit, formatRupiah, useHyperDeliveryStore } from '@/lib/store';
+import { buildWhatsAppSummary, calculateSplit, formatRupiah, shareFor, useHyperDeliveryStore, type DeliveryItem } from '@/lib/store';
 
 export default function GroupDetailPage() {
   const params = useParams<{ id: string }>();
@@ -18,6 +18,8 @@ export default function GroupDetailPage() {
   const updateDeliveryFee = useHyperDeliveryStore((state) => state.updateDeliveryFee);
   const addItem = useHyperDeliveryStore((state) => state.addItem);
   const completeOrder = useHyperDeliveryStore((state) => state.completeOrder);
+  const removeItem = useHyperDeliveryStore((state) => state.removeItem);
+  const restoreItem = useHyperDeliveryStore((state) => state.restoreItem);
   const hydrated = useStoreHydrated();
 
   const [platform, setPlatform] = useState('GoFood');
@@ -30,6 +32,7 @@ export default function GroupDetailPage() {
   const [confirmDone, setConfirmDone] = useState(false);
   const [feeLive, setFeeLive] = useState<string | null>(null);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [removed, setRemoved] = useState<{ item: DeliveryItem; index: number } | null>(null);
 
   const split = useMemo(() => (group?.activeOrder ? calculateSplit(group.activeOrder) : null), [group]);
   const summary = useMemo(() => {
@@ -104,7 +107,22 @@ export default function GroupDetailPage() {
     setItemPerson('');
     setItemPrice('');
     setTouched((t) => ({ ...t, iname: false, iperson: false, iprice: false }));
+    setRemoved(null);
     setStatus('Item masuk ke struk.');
+  };
+
+  const handleRemove = (item: DeliveryItem) => {
+    const index = group.activeOrder?.items.findIndex((entry) => entry.id === item.id) ?? -1;
+    if (index < 0 || !removeItem(group.id, item.id)) return;
+    setRemoved({ item, index });
+    setStatus('');
+  };
+
+  const handleUndo = () => {
+    if (!removed) return;
+    restoreItem(group.id, removed.item, removed.index);
+    setRemoved(null);
+    setStatus(`${removed.item.name} kembali ke struk.`);
   };
 
   const handleFeeChange = (value: string) => {
@@ -125,6 +143,20 @@ export default function GroupDetailPage() {
   const order = group.activeOrder;
   const idle = order && split ? group.members.filter((m) => !split.participants.includes(m)) : [];
   const longName = group.name.length > 14;
+  const joined = split ? split.participants.length : 0;
+  const inviteHref = (member: string) => {
+    if (!order) return '#';
+    const now = shareFor(order.deliveryFee, joined);
+    const next = shareFor(order.deliveryFee, joined + 1);
+    const lines = [
+      `Hai ${member}, kami lagi pesan ${order.store} lewat ${order.platform}, antar ke ${group.location || group.name}.`,
+      joined > 0
+        ? `Ongkir ${formatRupiah(order.deliveryFee)} sekarang dibagi ${joined} orang, paling banyak ${formatRupiah(now)} per orang. Kalau kamu ikut, turun jadi ${formatRupiah(next)} per orang.`
+        : `Ongkir ${formatRupiah(order.deliveryFee)}. Kalau kamu ikut, ongkirnya dibagi dan jadi lebih ringan.`,
+      `Mau titip apa? Kabari sebelum pesanannya ditutup.`,
+    ];
+    return `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;
+  };
   const canClose = Boolean(order && order.items.length > 0);
 
   return (
@@ -222,6 +254,30 @@ export default function GroupDetailPage() {
                   )}
                   {liveFeeErr && <> Struk tetap memakai ongkir <span className="fig">{formatRupiah(order.deliveryFee)}</span> sampai angka baru benar.</>}
                 </p>
+                {idle.length > 0 || joined === 0 ? (
+                  <div className="invite" aria-labelledby="invite-heading">
+                    <h3 id="invite-heading" className="invite__title">Ajak satu lagi, ongkir turun</h3>
+                    <ul className="invite__list">
+                      {(joined === 0 ? group.members : idle).map((member) => (
+                        <li key={member} className="invite__row">
+                          <span className="invite__who">
+                            <span className="invite__name">{member}</span>
+                            <span className="invite__math">
+                              {joined === 0
+                                ? <>Belum ada yang pesan. Ajak duluan supaya ongkir bisa dibagi.</>
+                                : <>Kalau ikut, ongkir per orang <span className="fig">{formatRupiah(shareFor(order.deliveryFee, joined))}</span> jadi <span className="fig">{formatRupiah(shareFor(order.deliveryFee, joined + 1))}</span>.</>}
+                            </span>
+                          </span>
+                          <a className="btn btn--plain invite__btn" href={inviteHref(member)} target="_blank" rel="noreferrer">
+                            Ajak<span className="sr-only"> {member} lewat WhatsApp</span>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : (
+                  <p className="invite__done">Semua anggota sudah ikut pesan, ongkirnya sudah dibagi paling ringan.</p>
+                )}
               </section>
             </>
           )}
@@ -243,7 +299,12 @@ export default function GroupDetailPage() {
                         {row.items.map((item) => (
                           <div key={item.id}>
                             <dt>{item.name}</dt>
-                            <dd className="fig">{formatRupiah(item.price)}</dd>
+                            <dd className="fig">
+                              {formatRupiah(item.price)}
+                              <button type="button" className="bill-x" onClick={() => handleRemove(item)} aria-label={`Hapus ${item.name} milik ${row.person}`}>
+                                <X size={16} aria-hidden="true" />
+                              </button>
+                            </dd>
                           </div>
                         ))}
                         <div>
@@ -255,11 +316,18 @@ export default function GroupDetailPage() {
                   ))}
                   {(split?.breakdown ?? []).length === 0 && <p className="sub">Belum ada item. Tambahkan item, struknya langsung terhitung.</p>}
                 </div>
+                {removed ? (
+                  <p className="undo" role="status">
+                    {removed.item.name} milik {removed.item.person} dihapus dari struk.
+                    <button type="button" className="undo__btn" onClick={handleUndo}>Kembalikan</button>
+                  </p>
+                ) : null}
                 {split && split.breakdown.length > 0 && (
                   <dl className="rows">
                     <div><dt>Item</dt><dd className="fig">{formatRupiah(split.totalItems)}</dd></div>
                     <div><dt>Ongkir</dt><dd className="fig">{formatRupiah(order.deliveryFee)}</dd></div>
                     <div className="grand"><dt>Total</dt><dd className="fig">{formatRupiah(split.grandTotal)}</dd></div>
+                    {joined > 1 ? <div className="saved"><dt>Hemat ongkir bareng</dt><dd className="fig">{formatRupiah(order.deliveryFee * (joined - 1))}</dd></div> : null}
                   </dl>
                 )}
               </section>
@@ -288,7 +356,7 @@ export default function GroupDetailPage() {
                 <div className="btn-row">
                   {confirmDone ? (
                     <>
-                      <button type="button" onClick={() => { completeOrder(group.id); setConfirmDone(false); setFeeLive(null); }} className="btn btn--danger">Ya, tutup pesanan</button>
+                      <button type="button" onClick={() => { completeOrder(group.id); setConfirmDone(false); setFeeLive(null); setRemoved(null); }} className="btn btn--danger">Ya, tutup pesanan</button>
                       <button type="button" onClick={() => setConfirmDone(false)} className="btn btn--plain">Batal</button>
                       <p className="why">Pesanan pindah ke Riwayat dan item di struk ini dikosongkan.</p>
                     </>
