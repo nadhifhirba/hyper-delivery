@@ -151,7 +151,7 @@ export default function GroupDetailPage() {
     const lines = [
       `Hai ${member}, kami lagi pesan ${order.store} lewat ${order.platform}, antar ke ${group.location || group.name}.`,
       joined > 0
-        ? `Ongkir ${formatRupiah(order.deliveryFee)} sekarang dibagi ${joined} orang, paling banyak ${formatRupiah(now)} per orang. Kalau kamu ikut, turun jadi ${formatRupiah(next)} per orang.`
+        ? `Ongkir ${formatRupiah(order.deliveryFee)} sekarang dibagi ${joined} orang, ${formatRupiah(now)} per orang. Kalau kamu ikut, turun jadi ${formatRupiah(next)} per orang.`
         : `Ongkir ${formatRupiah(order.deliveryFee)}. Kalau kamu ikut, ongkirnya dibagi dan jadi lebih ringan.`,
       `Mau titip apa? Kabari sebelum pesanannya ditutup.`,
     ];

@@ -82,7 +82,7 @@ export const matchMember = (members: string[], name: string) => {
   return members.find((m) => m.toLowerCase() === clean.toLowerCase()) ?? clean;
 };
 
-export const shareFor = (fee: number, people: number) => Math.ceil(fee / Math.max(people, 1));
+export const shareFor = (fee: number, people: number) => Math.floor(fee / Math.max(people, 1));
 
 export const formatRupiah = (value: number) =>
   new Intl.NumberFormat('id-ID', {
