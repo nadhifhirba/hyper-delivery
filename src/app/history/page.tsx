@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo } from 'react';
+import { GroupBoard } from '@/components/group-board';
 import { ReceiptHead } from '@/components/receipt';
 import { calculateSplit, formatRupiah, useHyperDeliveryStore } from '@/lib/store';
 
@@ -24,6 +25,7 @@ export default function HistoryPage() {
           <span className="line"><span>pesanan</span></span>
         </h1>
         <p className="lead-note">Ongkir, item, dan pembagian akhir dari pesanan yang sudah selesai.</p>
+        <GroupBoard />
       </section>
 
       <div className="receipts">

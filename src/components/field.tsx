@@ -24,8 +24,22 @@ export function Field({ id, label, error, figure, className, ...rest }: FieldPro
 }
 
 export function normalizeAmount(raw: string) {
-  const text = raw.trim().replace(/^rp\s*/i, '');
-  return /^\d{1,3}(\.\d{3})+$/.test(text) ? text.replace(/\./g, '') : text;
+  const text = raw.trim().replace(/^rp\.?\s*/i, '');
+  return /^-?\d{1,3}(\.\d{3})+$/.test(text) ? text.replace(/\./g, '') : text;
+}
+
+export function typeRupiah(raw: string) {
+  const text = raw.replace(/^\s*rp\.?\s*/i, '');
+  if (text.trim() === '') return '';
+  if (!/^-?[\d.]*$/.test(text.trim())) return raw;
+  const minus = text.trim().startsWith('-');
+  const digits = text.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 12);
+  if (digits === '') return minus ? 'Rp -' : '';
+  return `Rp ${minus ? '-' : ''}${Number(digits).toLocaleString('id-ID')}`;
+}
+
+export function moneyText(value: number) {
+  return `Rp ${value.toLocaleString('id-ID')}`;
 }
 
 export function numberError(raw: string, opts: { label: string; min: number; max: number }): string {

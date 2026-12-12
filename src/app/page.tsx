@@ -5,7 +5,8 @@ import { useState, useMemo, type FormEvent } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import { Field } from '@/components/field';
 import { ReceiptHead } from '@/components/receipt';
-import { formatRupiah, useHyperDeliveryStore } from '@/lib/store';
+import { GroupBoard } from '@/components/group-board';
+import { formatRupiah, groupStatus, useHyperDeliveryStore } from '@/lib/store';
 
 export default function HomePage() {
   const groups = useHyperDeliveryStore((s) => s.groups);
@@ -27,8 +28,6 @@ export default function HomePage() {
     openGroups: groups.filter((g) => !g.activeOrder).length,
     totalFees: groups.reduce((s, g) => s + (g.activeOrder?.deliveryFee ?? 0), 0),
   }), [groups]);
-
-  const liveGroups = groups.filter((g) => g.activeOrder);
 
   const createErr = {
     name: name.trim() === '' ? 'Nama grup wajib diisi.' : name.trim().length > 40 ? 'Nama grup maksimal 40 huruf.' : '',
@@ -64,31 +63,12 @@ export default function HomePage() {
   return (
     <div className="page">
       <section className="page__lead" aria-label="Kilat">
-        <h1>
+        <h1 className="is-home">
           <span className="line"><span>Satu <br className="desk-br" />ongkir,</span></span>
           <span className="line"><span>dibagi <br className="desk-br" />rata.</span></span>
         </h1>
         <p className="lead-note">Satu kurir, satu ongkir, semua ikut bayar. Struknya langsung jadi.</p>
-        <section className="lead-board" aria-labelledby="live-heading">
-          <h2 id="live-heading" className="lead-board__title">Sedang dipesan</h2>
-          {liveGroups.length > 0 ? (
-            <ul className="lead-board__list">
-              {liveGroups.map((g) => (
-                <li key={g.id}>
-                  <Link href={`/group/${g.id}`} className="lead-board__row">
-                    <span className="lead-board__name">{g.name}</span>
-                    <span className="lead-board__meta">
-                      {g.activeOrder?.store} lewat {g.activeOrder?.platform}, {g.activeOrder?.items.length ?? 0} item
-                    </span>
-                    <span className="lead-board__fee fig">{formatRupiah(g.activeOrder?.deliveryFee ?? 0)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="lead-board__empty">Belum ada pesanan berjalan. Buka grup dan mulai pesanan dari sana.</p>
-          )}
-        </section>
+        <GroupBoard />
       </section>
 
       <div className="receipts">
@@ -106,7 +86,7 @@ export default function HomePage() {
 
           <form onSubmit={handleJoin} className="r-sec form" aria-labelledby="join-heading" noValidate>
             <h2 id="join-heading" className="title">Gabung grup</h2>
-            <Field id="join-id" label="ID grup" figure value={joinId} onChange={(e) => setJoinId(e.target.value)} onBlur={() => touch('joinId')} placeholder="Contoh: kos-melati-lt-2" autoComplete="off" error={touched.joinId ? joinErr.id : ''} />
+            <Field id="join-id" label="ID grup" figure value={joinId} onChange={(e) => setJoinId(e.target.value)} onBlur={() => touch('joinId')} placeholder="Contoh: kos-melati-lt-2" className="field--id" autoComplete="off" error={touched.joinId ? joinErr.id : ''} />
             <Field id="join-name" label="Nama kamu" value={joinName} onChange={(e) => setJoinName(e.target.value)} onBlur={() => touch('joinName')} placeholder="Contoh: Tiara" autoComplete="name" error={touched.joinName ? joinErr.name : ''} />
             <button type="submit" className="btn btn--plain btn--block" disabled={Boolean(joinReason)}>Gabung</button>
             {joinReason ? <p className="why">Belum bisa gabung. {joinReason}</p> : null}
@@ -127,7 +107,7 @@ export default function HomePage() {
           </p>
         </div>
 
-        <section className="receipt" aria-labelledby="groups-heading">
+        <section className="receipt receipt--narrow-only" aria-labelledby="groups-heading">
           <div className="r-sec">
             <h2 id="groups-heading" className="title">Grup aktif</h2>
           </div>
@@ -142,7 +122,7 @@ export default function HomePage() {
                         {g.members.length} anggota{g.activeOrder ? `, ongkir ${formatRupiah(g.activeOrder.deliveryFee)}` : ''}
                       </span>
                     </span>
-                    <span className={g.activeOrder ? 'tag tag--live' : 'tag'}>{g.activeOrder ? 'Dipesan' : 'Terbuka'}</span>
+                    <span className={groupStatus(g).live ? 'tag tag--live' : 'tag'}>{groupStatus(g).label}</span>
                     <ArrowRight className="go" size={20} aria-hidden="true" />
                   </Link>
                 </li>

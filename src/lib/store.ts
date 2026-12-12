@@ -8,7 +8,10 @@ export type DeliveryItem = {
   price: number;
 };
 
+export type OrderState = 'kumpul' | 'dipesan';
+
 export type ActiveOrder = {
+  state: OrderState;
   platform: string;
   store: string;
   deliveryFee: number;
@@ -59,6 +62,8 @@ type HyperDeliveryStore = {
   addItem: (groupId: string, item: AddItemInput) => void;
   removeItem: (groupId: string, itemId: string) => DeliveryItem | null;
   restoreItem: (groupId: string, item: DeliveryItem, index: number) => void;
+  lockOrder: (groupId: string) => void;
+  unlockOrder: (groupId: string) => void;
   completeOrder: (groupId: string) => void;
 };
 
@@ -83,6 +88,13 @@ export const matchMember = (members: string[], name: string) => {
 };
 
 export const shareFor = (fee: number, people: number) => Math.floor(fee / Math.max(people, 1));
+
+export const groupStatus = (group: Group) =>
+  !group.activeOrder
+    ? { label: 'Terbuka', live: false }
+    : group.activeOrder.state === 'dipesan'
+      ? { label: 'Dipesan', live: true }
+      : { label: 'Kumpul titipan', live: true };
 
 export const formatRupiah = (value: number) =>
   new Intl.NumberFormat('id-ID', {
@@ -149,6 +161,7 @@ const seedGroups: Group[] = [
     location: 'Jl. Melati No. 22, Jakarta Selatan',
     members: ['Wulan', 'Anjas', 'Tiara'],
     activeOrder: {
+      state: 'kumpul',
       platform: 'GoFood',
       store: 'Ayam Bakar Pak Ujang',
       deliveryFee: 17500,
@@ -172,6 +185,7 @@ const seedGroups: Group[] = [
     location: 'Griya Asri, Depok Timur',
     members: ['Iqbal', 'Maya', 'Ferry'],
     activeOrder: {
+      state: 'dipesan',
       platform: 'GrabFood',
       store: 'Bakmi Langganan Pakde',
       deliveryFee: 21000,
@@ -191,6 +205,7 @@ const seedHistory: HistoryOrder[] = [
     groupId: 'kos-melati-lt-2',
     groupName: 'Kos Melati Lt. 2',
     location: 'Jl. Melati No. 22, Jakarta Selatan',
+    state: 'dipesan',
     platform: 'GoFood',
     store: 'Sate Sore',
     deliveryFee: 15500,
@@ -205,6 +220,7 @@ const seedHistory: HistoryOrder[] = [
     groupId: 'griya-asri-tower-b',
     groupName: 'Griya Asri Tower B',
     location: 'Griya Asri, Depok Timur',
+    state: 'dipesan',
     platform: 'GrabFood',
     store: 'Kopi Senja',
     deliveryFee: 14000,
@@ -254,6 +270,7 @@ export const useHyperDeliveryStore = create<HyperDeliveryStore>()(persist((set, 
           : {
               ...group,
               activeOrder: {
+                state: 'kumpul',
                 platform: order.platform,
                 store: order.store,
                 deliveryFee: order.deliveryFee,
@@ -279,7 +296,7 @@ export const useHyperDeliveryStore = create<HyperDeliveryStore>()(persist((set, 
   addItem: (groupId, item) =>
     set((state) => ({
       groups: state.groups.map((group) => {
-        if (group.id !== groupId || !group.activeOrder) return group;
+        if (group.id !== groupId || !group.activeOrder || group.activeOrder.state === 'dipesan') return group;
         const person = matchMember(group.members, item.person);
         return {
           ...group,
@@ -301,7 +318,8 @@ export const useHyperDeliveryStore = create<HyperDeliveryStore>()(persist((set, 
     })),
   removeItem: (groupId, itemId) => {
     const order = get().groups.find((group) => group.id === groupId)?.activeOrder;
-    const item = order?.items.find((entry) => entry.id === itemId) ?? null;
+    if (!order || order.state === 'dipesan') return null;
+    const item = order.items.find((entry) => entry.id === itemId) ?? null;
     if (!item) return null;
     set((state) => ({
       groups: state.groups.map((group) =>
@@ -315,16 +333,32 @@ export const useHyperDeliveryStore = create<HyperDeliveryStore>()(persist((set, 
   restoreItem: (groupId, item, index) =>
     set((state) => ({
       groups: state.groups.map((group) => {
-        if (group.id !== groupId || !group.activeOrder || group.activeOrder.items.some((entry) => entry.id === item.id)) return group;
+        if (group.id !== groupId || !group.activeOrder || group.activeOrder.state === 'dipesan' || group.activeOrder.items.some((entry) => entry.id === item.id)) return group;
         const items = [...group.activeOrder.items];
         items.splice(Math.min(index, items.length), 0, item);
         return { ...group, activeOrder: { ...group.activeOrder, items } };
       }),
     })),
+  lockOrder: (groupId) =>
+    set((state) => ({
+      groups: state.groups.map((group) =>
+        group.id !== groupId || !group.activeOrder || group.activeOrder.items.length === 0
+          ? group
+          : { ...group, activeOrder: { ...group.activeOrder, state: 'dipesan' } },
+      ),
+    })),
+  unlockOrder: (groupId) =>
+    set((state) => ({
+      groups: state.groups.map((group) =>
+        group.id !== groupId || !group.activeOrder
+          ? group
+          : { ...group, activeOrder: { ...group.activeOrder, state: 'kumpul' } },
+      ),
+    })),
   completeOrder: (groupId) =>
     set((state) => {
       const target = state.groups.find((group) => group.id === groupId);
-      if (!target?.activeOrder || target.activeOrder.items.length === 0) return state;
+      if (!target?.activeOrder || target.activeOrder.items.length === 0 || target.activeOrder.state !== 'dipesan') return state;
 
       const completedOrder: HistoryOrder = {
         id: formatId('hist', target.name),
@@ -349,6 +383,16 @@ export const useHyperDeliveryStore = create<HyperDeliveryStore>()(persist((set, 
     }),
 }), {
   name: 'kilat-grup-v1',
+  version: 2,
+  migrate: (persisted) => {
+    const data = persisted as { groups?: Group[]; history?: HistoryOrder[] };
+    return {
+      ...data,
+      groups: (data.groups ?? seedGroups).map((group) =>
+        group.activeOrder ? { ...group, activeOrder: { ...group.activeOrder, state: group.activeOrder.state ?? 'kumpul' } } : group,
+      ),
+    } as HyperDeliveryStore;
+  },
   storage: createJSONStorage(() => localStorage),
   partialize: (state) => ({ groups: state.groups, history: state.history }),
   skipHydration: true,

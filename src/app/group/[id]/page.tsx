@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import { useMemo, useState, type FormEvent } from 'react';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, Copy, Send, X } from 'lucide-react';
-import { Field, normalizeAmount, numberError } from '@/components/field';
+import { ArrowLeft, Copy, Lock, Send, X } from 'lucide-react';
+import { Field, moneyText, normalizeAmount, numberError, typeRupiah } from '@/components/field';
+import { GroupBoard } from '@/components/group-board';
 import { ReceiptHead } from '@/components/receipt';
 import { useStoreHydrated } from '@/components/store-sync';
-import { buildWhatsAppSummary, calculateSplit, formatRupiah, shareFor, useHyperDeliveryStore, type DeliveryItem } from '@/lib/store';
+import { buildWhatsAppSummary, calculateSplit, formatRupiah, groupStatus, shareFor, useHyperDeliveryStore, type DeliveryItem } from '@/lib/store';
 
 export default function GroupDetailPage() {
   const params = useParams<{ id: string }>();
@@ -20,6 +21,8 @@ export default function GroupDetailPage() {
   const completeOrder = useHyperDeliveryStore((state) => state.completeOrder);
   const removeItem = useHyperDeliveryStore((state) => state.removeItem);
   const restoreItem = useHyperDeliveryStore((state) => state.restoreItem);
+  const lockOrder = useHyperDeliveryStore((state) => state.lockOrder);
+  const unlockOrder = useHyperDeliveryStore((state) => state.unlockOrder);
   const hydrated = useStoreHydrated();
 
   const [platform, setPlatform] = useState('GoFood');
@@ -33,6 +36,7 @@ export default function GroupDetailPage() {
   const [feeLive, setFeeLive] = useState<string | null>(null);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [removed, setRemoved] = useState<{ item: DeliveryItem; index: number } | null>(null);
+  const [idCopied, setIdCopied] = useState(false);
 
   const split = useMemo(() => (group?.activeOrder ? calculateSplit(group.activeOrder) : null), [group]);
   const summary = useMemo(() => {
@@ -125,7 +129,27 @@ export default function GroupDetailPage() {
     setStatus(`${removed.item.name} kembali ke struk.`);
   };
 
-  const handleFeeChange = (value: string) => {
+  const handleCopyId = () => {
+    navigator.clipboard.writeText(group.id).then(
+      () => { setIdCopied(true); setTimeout(() => setIdCopied(false), 2400); },
+      () => setStatus('Gagal menyalin ID. Tekan lama ID-nya untuk menyalin manual.'),
+    );
+  };
+
+  const handleLock = () => {
+    lockOrder(group.id);
+    setRemoved(null);
+    setConfirmDone(false);
+    setStatus('Item dikunci. Struk ini yang dipakai untuk tagihan.');
+  };
+
+  const handleUnlock = () => {
+    unlockOrder(group.id);
+    setStatus('Kunci dibuka. Item bisa ditambah atau dihapus lagi.');
+  };
+
+  const handleFeeChange = (raw: string) => {
+    const value = typeRupiah(raw);
     setFeeLive(value);
     if (group.activeOrder && !numberError(value, feeRange)) {
       updateDeliveryFee(group.id, Number(normalizeAmount(value)));
@@ -158,218 +182,272 @@ export default function GroupDetailPage() {
     return `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;
   };
   const canClose = Boolean(order && order.items.length > 0);
+  const locked = order?.state === 'dipesan';
+  const st = groupStatus(group);
+
+  const infoCard = (
+    <div className="receipt receipt--info">
+      <ReceiptHead title="Kilat" />
+      <section className="r-sec">
+        <div className="r-head">
+          <h2 className="title">{order ? order.store : 'Belum ada pesanan'}</h2>
+          <span className={st.live ? 'tag tag--live' : 'tag'}>{st.label}</span>
+        </div>
+        {order ? (
+          <p className="state-line">
+            {locked ? <><Lock size={16} aria-hidden="true" />Sudah dipesan lewat {order.platform}. Item dikunci, tagihan tidak berubah lagi.</> : <>Anggota masih bisa menitip item sebelum dipesan.</>}
+          </p>
+        ) : null}
+        <p className="label" style={{ marginTop: 10 }}>ID grup, ketik ini saat gabung:</p>
+        <div className="id-row">
+          <span className="fig id-line">{group.id}</span>
+          <button type="button" className="btn btn--plain btn--sm" onClick={handleCopyId} aria-live="polite">
+            {idCopied ? 'Tersalin' : 'Salin ID'}
+            <Copy size={16} aria-hidden="true" />
+          </button>
+        </div>
+        <dl className="rows">
+          <div><dt>Anggota</dt><dd className="fig">{group.members.length}</dd></div>
+          <div><dt>Platform</dt><dd>{order ? order.platform : 'Belum dipilih'}</dd></div>
+          <div>
+            <dt>Ongkir</dt>
+            <dd className="fig">
+              {order ? <a href="#fee-live" className="ref-link">{formatRupiah(order.deliveryFee)}<span className="ref-link__hint">ubah</span></a> : 'Belum diisi'}
+            </dd>
+          </div>
+          <div><dt>Ikut bayar</dt><dd className="fig">{split ? split.participants.length : 0} orang</dd></div>
+        </dl>
+        <div className="members" aria-label="Anggota grup">
+          {group.members.map((member) => (
+            <span key={member} className="tag">{member}</span>
+          ))}
+        </div>
+      </section>
+      {!order ? (
+        <>
+          <form onSubmit={handleStartOrder} className="r-sec form" aria-labelledby="start-heading">
+            <h2 id="start-heading" className="title">Mulai pesanan</h2>
+            <div className="field-wrap">
+              <label htmlFor="platform">Platform</label>
+              <select id="platform" value={platform} onChange={(event) => setPlatform(event.target.value)} className="field">
+                <option>GoFood</option>
+                <option>GrabFood</option>
+                <option>ShopeeFood</option>
+                <option>Kurir Lokal</option>
+              </select>
+            </div>
+            <Field id="store" label="Toko atau restoran" value={storeName} onChange={(event) => setStoreName(event.target.value)} onBlur={() => touch('store')} placeholder="Contoh: Ayam Bakar Pak Ujang" error={touched.store ? startErr.store : ''} />
+            <Field id="fee-start" label="Ongkir" figure value={deliveryFeeDraft} onChange={(event) => setDeliveryFeeDraft(typeRupiah(event.target.value))} onBlur={() => touch('fee')} inputMode="numeric" placeholder="Contoh: Rp 17.500" error={feeShown ? startErr.fee : ''} />
+            <button type="submit" className="btn btn--block" disabled={Boolean(startReason)}>Mulai pesanan</button>
+            {startReason ? <p className="why">{startShownErr ? 'Belum bisa mulai. Betulkan isian yang bertanda merah.' : `Belum bisa mulai. ${startReason}`}</p> : null}
+          </form>
+
+          <div className="r-sec">
+            <h2 className="title">Cara kerja</h2>
+            <ol className="step-list">
+              <li>Buka pesanan baru dari grup ini.</li>
+              <li>Tiap orang menitip item, struk langsung terhitung.</li>
+              <li>Setelah dipesan di aplikasi, kunci item supaya tagihan tidak berubah.</li>
+              <li>Kirim struk ke WhatsApp, lalu tutup pesanan saat makanan sampai.</li>
+            </ol>
+          </div>
+          <p role="status" aria-live="polite" className={status ? 'notice' : 'sr-only'}>{status}</p>
+        </>
+      ) : null}
+    </div>
+  );
+
+  if (!order || !split) {
+    return (
+      <div className="page">
+        <section className="page__lead" aria-label="Grup">
+          <Link href="/" className="back"><ArrowLeft size={18} aria-hidden="true" />Semua grup</Link>
+          <h1 className={longName ? 'is-long' : undefined}>{group.name}</h1>
+          <p className="lead-note">{group.location}</p>
+          <GroupBoard currentId={group.id} title="Grup lain" />
+        </section>
+        <div className="receipts">{infoCard}</div>
+      </div>
+    );
+  }
 
   return (
-    <div className={order ? 'page page--group' : 'page'}>
+    <div className="page page--group">
       <section className="page__lead" aria-label="Grup">
         <Link href="/" className="back"><ArrowLeft size={18} aria-hidden="true" />Semua grup</Link>
         <h1 className={longName ? 'is-long' : undefined}>{group.name}</h1>
         <p className="lead-note">{group.location}</p>
       </section>
 
-      <div className="receipts">
-        <div className="receipt">
-          <ReceiptHead title="Kilat" />
-          <section className="r-sec">
+      <div className="receipts receipts--order">
+        {infoCard}
+
+        <div className="receipt receipt--bill">
+          <section className="r-sec" aria-labelledby="bill-heading">
             <div className="r-head">
-              <h2 className="title">{order ? order.store : 'Belum ada pesanan'}</h2>
-              <span className={order ? 'tag tag--live' : 'tag'}>{order ? 'Dipesan' : 'Terbuka'}</span>
+              <h2 id="bill-heading" className="title">Struk</h2>
+              {locked ? <span className="tag"><Lock size={13} aria-hidden="true" /> Dikunci</span> : null}
             </div>
-            <p className="label" style={{ marginTop: 6 }}>ID grup, ketik ini saat gabung:<span className="fig id-line">{group.id}</span></p>
-            <dl className="rows">
-              <div><dt>Anggota</dt><dd className="fig">{group.members.length}</dd></div>
-              <div><dt>Platform</dt><dd>{order ? order.platform : 'Belum dipilih'}</dd></div>
-              <div>
-                <dt>Ongkir</dt>
-                <dd className="fig">
-                  {order ? <a href="#fee-live" className="ref-link">{formatRupiah(order.deliveryFee)}<span className="ref-link__hint">ubah</span></a> : 'Belum diisi'}
-                </dd>
-              </div>
-              <div><dt>Ikut bayar</dt><dd className="fig">{split ? split.participants.length : 0} orang</dd></div>
-            </dl>
-            <div className="members" aria-label="Anggota grup">
-              {group.members.map((member) => (
-                <span key={member} className="tag">{member}</span>
+            <div style={{ marginTop: 16 }}>
+              {split.breakdown.map((row) => (
+                <div key={row.person} className="bill-row">
+                  <div className="bill-row__head">
+                    <span>{row.person}</span>
+                    <span className="fig">{formatRupiah(row.total)}</span>
+                  </div>
+                  <dl>
+                    {row.items.map((item) => (
+                      <div key={item.id}>
+                        <dt>{item.name}</dt>
+                        <dd className="fig">
+                          {formatRupiah(item.price)}
+                          {locked ? null : (
+                            <button type="button" className="bill-x" onClick={() => handleRemove(item)} aria-label={`Hapus ${item.name} milik ${row.person}`}>
+                              <X size={16} aria-hidden="true" />
+                            </button>
+                          )}
+                        </dd>
+                      </div>
+                    ))}
+                    <div>
+                      <dt>Ongkir</dt>
+                      <dd className="fig">{formatRupiah(row.deliveryShare)}</dd>
+                    </div>
+                  </dl>
+                </div>
               ))}
+              {split.breakdown.length === 0 && <p className="sub">Belum ada item. Tambahkan item, struknya langsung terhitung.</p>}
             </div>
+            {removed ? (
+              <p className="undo" role="status">
+                {removed.item.name} milik {removed.item.person} dihapus dari struk.
+                <button type="button" className="undo__btn" onClick={handleUndo}>Kembalikan</button>
+              </p>
+            ) : null}
+            {split.breakdown.length > 0 && (
+              <dl className="rows">
+                <div><dt>Item</dt><dd className="fig">{formatRupiah(split.totalItems)}</dd></div>
+                <div><dt>Ongkir</dt><dd className="fig">{formatRupiah(order.deliveryFee)}</dd></div>
+                <div className="grand"><dt>Total</dt><dd className="fig">{formatRupiah(split.grandTotal)}</dd></div>
+                {joined > 1 ? <div className="saved"><dt>Hemat ongkir bareng</dt><dd className="fig">{formatRupiah(order.deliveryFee * (joined - 1))}</dd></div> : null}
+              </dl>
+            )}
           </section>
 
-          {!order ? (
-            <>
-              <form onSubmit={handleStartOrder} className="r-sec form" aria-labelledby="start-heading">
-                <h2 id="start-heading" className="title">Mulai pesanan</h2>
-                <div className="field-wrap">
-                  <label htmlFor="platform">Platform</label>
-                  <select id="platform" value={platform} onChange={(event) => setPlatform(event.target.value)} className="field">
-                    <option>GoFood</option>
-                    <option>GrabFood</option>
-                    <option>ShopeeFood</option>
-                    <option>Kurir Lokal</option>
-                  </select>
-                </div>
-                <Field id="store" label="Toko atau restoran" value={storeName} onChange={(event) => setStoreName(event.target.value)} onBlur={() => touch('store')} placeholder="Contoh: Ayam Bakar Pak Ujang" error={touched.store ? startErr.store : ''} />
-                <Field id="fee-start" label="Ongkir (Rp)" figure value={deliveryFeeDraft} onChange={(event) => setDeliveryFeeDraft(event.target.value)} onBlur={() => touch('fee')} inputMode="numeric" placeholder="Contoh: 17500" error={feeShown ? startErr.fee : ''} />
-                <button type="submit" className="btn btn--block" disabled={Boolean(startReason)}>Mulai pesanan</button>
-                {startReason ? <p className="why">{startShownErr ? 'Belum bisa mulai. Betulkan isian yang bertanda merah.' : `Belum bisa mulai. ${startReason}`}</p> : null}
-              </form>
-
-              <div className="r-sec">
-                <h2 className="title">Cara kerja</h2>
-                <ol className="step-list">
-                  <li>Buka pesanan baru dari grup ini.</li>
-                  <li>Tambahkan item masing-masing orang.</li>
-                  <li>Ongkir dibagi rata ke yang ikut pesan.</li>
-                  <li>Kirim struk ke WhatsApp, lalu tandai selesai.</li>
-                </ol>
-              </div>
-            </>
-          ) : (
-            <>
-              <form onSubmit={handleAddItem} className="r-sec form" aria-labelledby="item-heading">
-                <h2 id="item-heading" className="title">Tambah item</h2>
-                <Field id="item-name" label="Item" value={itemName} onChange={(event) => setItemName(event.target.value)} onBlur={() => touch('iname')} placeholder="Contoh: Nasi Goreng Kampung" error={touched.iname ? itemErr.name : ''} />
-                <Field id="item-person" label="Pemesan" value={itemPerson} onChange={(event) => setItemPerson(event.target.value)} onBlur={() => touch('iperson')} placeholder="Contoh: Anjas" list="members-list" error={touched.iperson ? itemErr.person : ''} />
-                <datalist id="members-list">
-                  {group.members.map((m) => <option key={m} value={m} />)}
-                </datalist>
-                <Field id="item-price" label="Harga (Rp)" figure value={itemPrice} onChange={(event) => setItemPrice(event.target.value)} onBlur={() => touch('iprice')} inputMode="numeric" placeholder="Contoh: 27500" error={touched.iprice ? itemErr.price : ''} />
-                <button type="submit" className="btn btn--block" disabled={Boolean(itemReason)}>Tambah item</button>
-                {itemReason ? <p className="why">{itemPristine ? 'Isi item, pemesan, dan harga untuk menambah ke struk.' : `Belum bisa ditambah. ${itemReason}`}</p> : null}
-              </form>
-
-              <section className="r-sec" aria-labelledby="split-heading">
-                <h2 id="split-heading" className="title">Ongkir dibagi rata</h2>
-                <div style={{ marginTop: 12 }}>
-                  <Field id="fee-live" label="Ongkir (Rp)" figure value={feeLive ?? String(order.deliveryFee)} onChange={(event) => handleFeeChange(event.target.value)} inputMode="numeric" error={liveFeeErr} />
-                </div>
-                <p className="rule-note">
-                  {split && split.participants.length > 0 ? (
-                    <>
-                      <span className="fig">{formatRupiah(order.deliveryFee)} ÷ {split.participants.length}</span> = <span className="fig">{formatRupiah(split.deliveryShare)}</span> per orang.
-                      {split.remainder > 0 && <> Sisa <span className="fig">{formatRupiah(split.remainder)}</span> masuk ke tagihan {split.participants.slice(0, split.remainder).join(', ')}.</>}
-                      {idle.length > 0 && <> {idle.join(', ')} belum pesan, jadi belum kena ongkir.</>}
-                    </>
-                  ) : (
-                    <>Ongkir baru dibagi setelah ada item. Yang belum pesan tidak ikut bayar ongkir.</>
-                  )}
-                  {liveFeeErr && <> Struk tetap memakai ongkir <span className="fig">{formatRupiah(order.deliveryFee)}</span> sampai angka baru benar.</>}
-                </p>
-                {idle.length > 0 || joined === 0 ? (
-                  <div className="invite" aria-labelledby="invite-heading">
-                    <h3 id="invite-heading" className="invite__title">Ajak satu lagi, ongkir turun</h3>
-                    <ul className="invite__list">
-                      {(joined === 0 ? group.members : idle).map((member) => (
-                        <li key={member} className="invite__row">
-                          <span className="invite__who">
-                            <span className="invite__name">{member}</span>
-                            <span className="invite__math">
-                              {joined === 0
-                                ? <>Belum ada yang pesan. Ajak duluan supaya ongkir bisa dibagi.</>
-                                : <>Kalau ikut, ongkir per orang <span className="fig">{formatRupiah(shareFor(order.deliveryFee, joined))}</span> jadi <span className="fig">{formatRupiah(shareFor(order.deliveryFee, joined + 1))}</span>.</>}
-                            </span>
-                          </span>
-                          <a className="btn btn--plain invite__btn" href={inviteHref(member)} target="_blank" rel="noreferrer">
-                            Ajak<span className="sr-only"> {member} lewat WhatsApp</span>
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : (
-                  <p className="invite__done">Semua anggota sudah ikut pesan, ongkirnya sudah dibagi paling ringan.</p>
-                )}
-              </section>
-            </>
-          )}
-          <p role="status" aria-live="polite" className={status ? 'notice' : 'sr-only'}>{status}</p>
+          <section className="r-sec" aria-labelledby="wa-heading">
+            <h2 id="wa-heading" className="title">Kirim ke grup</h2>
+            <details className="wa-box">
+              <summary>Lihat teks WhatsApp</summary>
+              <label htmlFor="summary" className="sr-only">Teks WhatsApp siap kirim</label>
+              <textarea id="summary" readOnly value={summary} className="field" rows={Math.min(summary.split('\n').length + 1, 14)} />
+            </details>
+            <div className="btn-row">
+              {split.breakdown.length > 0 ? (
+                <a href={waHref} target="_blank" rel="noreferrer" className="btn">
+                  Kirim ke WhatsApp
+                  <Send size={18} aria-hidden="true" />
+                </a>
+              ) : (
+                <button type="button" className="btn" disabled>Kirim ke WhatsApp</button>
+              )}
+              <button type="button" onClick={handleCopy} className="btn btn--plain" disabled={!summary}>
+                Salin teks
+                <Copy size={18} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="btn-row">
+              {!locked ? (
+                <>
+                  <button type="button" onClick={handleLock} className="btn btn--plain" disabled={!canClose} aria-describedby="lock-why">
+                    <Lock size={18} aria-hidden="true" />
+                    Sudah dipesan, kunci item
+                  </button>
+                  <p id="lock-why" className="why">
+                    {canClose ? 'Tekan setelah pesanan dibuat di aplikasi. Item tidak bisa ditambah atau dihapus lagi.' : 'Belum bisa dikunci. Tambahkan minimal satu item dulu.'}
+                  </p>
+                </>
+              ) : confirmDone ? (
+                <>
+                  <button type="button" onClick={() => { completeOrder(group.id); setConfirmDone(false); setFeeLive(null); setRemoved(null); }} className="btn btn--danger">Ya, tutup pesanan</button>
+                  <button type="button" onClick={() => setConfirmDone(false)} className="btn btn--plain">Batal</button>
+                  <p className="why">Pesanan pindah ke Riwayat dan grup siap untuk pesanan berikutnya.</p>
+                </>
+              ) : (
+                <>
+                  <button type="button" onClick={() => setConfirmDone(true)} className="btn btn--plain">Tutup pesanan</button>
+                  <p className="why">Tutup setelah makanan sampai dan semua sudah transfer.</p>
+                </>
+              )}
+            </div>
+          </section>
         </div>
 
-        {order ? (
-          <div className="receipt">
-              <section className="r-sec" aria-labelledby="bill-heading">
-                <h2 id="bill-heading" className="title">Struk</h2>
-                <div style={{ marginTop: 16 }}>
-                  {(split?.breakdown ?? []).map((row) => (
-                    <div key={row.person} className="bill-row">
-                      <div className="bill-row__head">
-                        <span>{row.person}</span>
-                        <span className="fig">{formatRupiah(row.total)}</span>
-                      </div>
-                      <dl>
-                        {row.items.map((item) => (
-                          <div key={item.id}>
-                            <dt>{item.name}</dt>
-                            <dd className="fig">
-                              {formatRupiah(item.price)}
-                              <button type="button" className="bill-x" onClick={() => handleRemove(item)} aria-label={`Hapus ${item.name} milik ${row.person}`}>
-                                <X size={16} aria-hidden="true" />
-                              </button>
-                            </dd>
-                          </div>
-                        ))}
-                        <div>
-                          <dt>Ongkir</dt>
-                          <dd className="fig">{formatRupiah(row.deliveryShare)}</dd>
-                        </div>
-                      </dl>
-                    </div>
-                  ))}
-                  {(split?.breakdown ?? []).length === 0 && <p className="sub">Belum ada item. Tambahkan item, struknya langsung terhitung.</p>}
-                </div>
-                {removed ? (
-                  <p className="undo" role="status">
-                    {removed.item.name} milik {removed.item.person} dihapus dari struk.
-                    <button type="button" className="undo__btn" onClick={handleUndo}>Kembalikan</button>
-                  </p>
-                ) : null}
-                {split && split.breakdown.length > 0 && (
-                  <dl className="rows">
-                    <div><dt>Item</dt><dd className="fig">{formatRupiah(split.totalItems)}</dd></div>
-                    <div><dt>Ongkir</dt><dd className="fig">{formatRupiah(order.deliveryFee)}</dd></div>
-                    <div className="grand"><dt>Total</dt><dd className="fig">{formatRupiah(split.grandTotal)}</dd></div>
-                    {joined > 1 ? <div className="saved"><dt>Hemat ongkir bareng</dt><dd className="fig">{formatRupiah(order.deliveryFee * (joined - 1))}</dd></div> : null}
-                  </dl>
-                )}
-              </section>
+        <div className="receipt receipt--work">
+          {locked ? (
+            <section className="r-sec locked" aria-labelledby="locked-heading">
+              <h2 id="locked-heading" className="title"><Lock size={20} aria-hidden="true" /> Item dikunci</h2>
+              <p className="sub">Pesanan sudah dibuat lewat {order.platform}, jadi item tidak bisa ditambah atau dihapus. Ongkir masih bisa disesuaikan dengan angka di aplikasi.</p>
+              <button type="button" className="btn btn--plain" onClick={handleUnlock}>Buka kunci</button>
+              <p className="why">Buka kunci hanya kalau ada item yang ketinggalan.</p>
+            </section>
+          ) : (
+            <form onSubmit={handleAddItem} className="r-sec form" aria-labelledby="item-heading">
+              <h2 id="item-heading" className="title">Tambah item</h2>
+              <Field id="item-name" label="Item" value={itemName} onChange={(event) => setItemName(event.target.value)} onBlur={() => touch('iname')} placeholder="Contoh: Nasi Goreng Kampung" error={touched.iname ? itemErr.name : ''} />
+              <Field id="item-person" label="Pemesan" value={itemPerson} onChange={(event) => setItemPerson(event.target.value)} onBlur={() => touch('iperson')} placeholder="Contoh: Anjas" list="members-list" error={touched.iperson ? itemErr.person : ''} />
+              <datalist id="members-list">
+                {group.members.map((m) => <option key={m} value={m} />)}
+              </datalist>
+              <Field id="item-price" label="Harga" figure value={itemPrice} onChange={(event) => setItemPrice(typeRupiah(event.target.value))} onBlur={() => touch('iprice')} inputMode="numeric" placeholder="Contoh: Rp 27.500" error={touched.iprice ? itemErr.price : ''} />
+              <button type="submit" className="btn btn--block" disabled={Boolean(itemReason)}>Tambah item</button>
+              {itemReason ? <p className="why">{itemPristine ? 'Isi item, pemesan, dan harga untuk menambah ke struk.' : `Belum bisa ditambah. ${itemReason}`}</p> : null}
+            </form>
+          )}
 
-              <section className="r-sec" aria-labelledby="wa-heading">
-                <h2 id="wa-heading" className="title">Kirim ke grup</h2>
-                <details className="wa-box">
-                  <summary>Lihat teks WhatsApp</summary>
-                  <label htmlFor="summary" className="sr-only">Teks WhatsApp siap kirim</label>
-                  <textarea id="summary" readOnly value={summary} className="field" rows={Math.min(summary.split('\n').length + 1, 14)} />
-                </details>
-                <div className="btn-row">
-                  {split && split.breakdown.length > 0 ? (
-                    <a href={waHref} target="_blank" rel="noreferrer" className="btn">
-                      Kirim ke WhatsApp
-                      <Send size={18} aria-hidden="true" />
-                    </a>
-                  ) : (
-                    <button type="button" className="btn" disabled>Kirim ke WhatsApp</button>
-                  )}
-                  <button type="button" onClick={handleCopy} className="btn btn--plain" disabled={!summary}>
-                    Salin teks
-                    <Copy size={18} aria-hidden="true" />
-                  </button>
-                </div>
-                <div className="btn-row">
-                  {confirmDone ? (
-                    <>
-                      <button type="button" onClick={() => { completeOrder(group.id); setConfirmDone(false); setFeeLive(null); setRemoved(null); }} className="btn btn--danger">Ya, tutup pesanan</button>
-                      <button type="button" onClick={() => setConfirmDone(false)} className="btn btn--plain">Batal</button>
-                      <p className="why">Pesanan pindah ke Riwayat dan item di struk ini dikosongkan.</p>
-                    </>
-                  ) : (
-                    <>
-                      <button type="button" onClick={() => setConfirmDone(true)} className="btn btn--plain" disabled={!canClose} aria-describedby={canClose ? undefined : 'close-why'}>Tutup pesanan</button>
-                      {!canClose && <p id="close-why" className="why">Belum bisa ditutup. Tambahkan minimal satu item dulu, pesanan kosong tidak masuk Riwayat.</p>}
-                    </>
-                  )}
-                </div>
-              </section>
-          </div>
-        ) : null}
+          <section className="r-sec" aria-labelledby="split-heading">
+            <h2 id="split-heading" className="title">Ongkir dibagi rata</h2>
+            <div style={{ marginTop: 12 }}>
+              <Field id="fee-live" label="Ongkir" figure value={feeLive ?? moneyText(order.deliveryFee)} onChange={(event) => handleFeeChange(event.target.value)} inputMode="numeric" error={liveFeeErr} />
+            </div>
+            <p className="rule-note">
+              {split.participants.length > 0 ? (
+                <>
+                  <span className="fig">{formatRupiah(order.deliveryFee)} ÷ {split.participants.length}</span> = <span className="fig">{formatRupiah(split.deliveryShare)}</span> per orang.
+                  {split.remainder > 0 && <> Sisa <span className="fig">{formatRupiah(split.remainder)}</span> masuk ke tagihan {split.participants.slice(0, split.remainder).join(', ')}.</>}
+                  {idle.length > 0 && <> {idle.join(', ')} belum pesan, jadi belum kena ongkir.</>}
+                </>
+              ) : (
+                <>Ongkir baru dibagi setelah ada item. Yang belum pesan tidak ikut bayar ongkir.</>
+              )}
+              {liveFeeErr && <> Struk tetap memakai ongkir <span className="fig">{formatRupiah(order.deliveryFee)}</span> sampai angka baru benar.</>}
+            </p>
+            {locked ? null : idle.length > 0 || joined === 0 ? (
+              <div className="invite" aria-labelledby="invite-heading">
+                <h3 id="invite-heading" className="invite__title">Ajak satu lagi, ongkir turun</h3>
+                <ul className="invite__list">
+                  {(joined === 0 ? group.members : idle).map((member) => (
+                    <li key={member} className="invite__row">
+                      <span className="invite__who">
+                        <span className="invite__name">{member}</span>
+                        <span className="invite__math">
+                          {joined === 0
+                            ? <>Belum ada yang pesan. Ajak duluan supaya ongkir bisa dibagi.</>
+                            : <>Kalau ikut, ongkir per orang <span className="fig">{formatRupiah(shareFor(order.deliveryFee, joined))}</span> jadi <span className="fig">{formatRupiah(shareFor(order.deliveryFee, joined + 1))}</span>.</>}
+                        </span>
+                      </span>
+                      <a className="btn btn--plain invite__btn" href={inviteHref(member)} target="_blank" rel="noreferrer">
+                        Ajak<span className="sr-only"> {member} lewat WhatsApp</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <p className="invite__done">Semua anggota sudah ikut pesan, ongkirnya sudah dibagi paling ringan.</p>
+            )}
+          </section>
+          <p role="status" aria-live="polite" className={status ? 'notice' : 'sr-only'}>{status}</p>
+        </div>
       </div>
     </div>
   );

@@ -433,7 +433,7 @@ textarea.field { height: auto; padding: 12px; line-height: 1.6; resize: vertical
   .page--group { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .page--group .page__lead { position: static; }
   .page--group .receipts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; padding-right: 6px; }
-  .page--group .receipts > .receipt:last-child { position: sticky; top: 24px; }
+
 }
 
 body .desk-br { display: none; }
@@ -474,3 +474,29 @@ body .desk-br { display: none; }
 .btn--danger { background: var(--bad); border-color: var(--bad); color: var(--on-bad); }
 .btn--danger:hover { background: var(--on-bad); color: var(--bad); }
 .btn:disabled:hover { background: var(--off); color: var(--ink-soft); }
+
+.page__lead h1.is-home { font-size: clamp(2.75rem, 5.2vw, 4.75rem); }
+.lead-board__tag { grid-row: 1; grid-column: 2; align-self: center; }
+.lead-board__meta .fig { font-size: 0.875rem; }
+.field.fig::placeholder { font-family: var(--font-body); font-weight: 400; color: var(--placeholder); }
+.id-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 6px; }
+.id-row .id-line { margin-top: 0; min-width: 0; }
+.btn--sm { min-height: 40px; padding: 0 12px; font-size: 0.875rem; }
+.state-line { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; padding: 8px 10px; border-left: 4px solid var(--ink); background: var(--yellow); font-weight: 700; line-height: 1.4; }
+.state-line svg { flex: none; margin-top: 2px; }
+.locked { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.locked .title { display: inline-flex; align-items: center; gap: 8px; }
+.r-head .tag svg { display: inline; vertical-align: -1px; }
+
+@media (min-width: 961px) {
+  .receipt--narrow-only { display: none; }
+}
+@media (min-width: 1100px) {
+  .page--group .receipts--order {
+    grid-template-areas: "info bill" "work bill";
+    grid-template-rows: auto 1fr;
+  }
+  .receipts--order .receipt--info { grid-area: info; }
+  .receipts--order .receipt--work { grid-area: work; align-self: start; }
+  .page--group .receipts--order > .receipt--bill { grid-area: bill; position: sticky; top: 24px; }
+}
