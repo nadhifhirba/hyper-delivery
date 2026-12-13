@@ -147,7 +147,7 @@ export const buildWhatsAppSummary = (group: Group, order: ActiveOrder) => {
     ...split.breakdown.map((row) => `${row.person}: ${formatRupiah(row.itemTotal)} + ongkir ${formatRupiah(row.deliveryShare)} = ${formatRupiah(row.total)}`),
     '',
     `Ongkir ${formatRupiah(order.deliveryFee)} dibagi ${split.participantCount} orang. Total ${formatRupiah(split.grandTotal)}.`,
-    ...(split.participants.length > 1 ? [`Pesan bareng menghemat ongkir ${formatRupiah(order.deliveryFee * (split.participants.length - 1))} dibanding pesan sendiri-sendiri.`] : []),
+    ...(split.participants.length > 1 ? [`Pesan bareng, ongkir tiap orang hemat ${formatRupiah(order.deliveryFee - split.deliveryShare)} dibanding pesan sendiri.`] : []),
     'Transfer ke yang pesan ya.',
   ];
 
@@ -282,7 +282,7 @@ export const useHyperDeliveryStore = create<HyperDeliveryStore>()(persist((set, 
   updateDeliveryFee: (groupId, deliveryFee) =>
     set((state) => ({
       groups: state.groups.map((group) =>
-        group.id !== groupId || !group.activeOrder
+        group.id !== groupId || !group.activeOrder || group.activeOrder.state === 'dipesan'
           ? group
           : {
               ...group,

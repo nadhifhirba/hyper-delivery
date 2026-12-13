@@ -34,6 +34,7 @@ export default function HomePage() {
     creator: creator.trim() === '' ? 'Nama kamu wajib diisi.' : creator.trim().length > 30 ? 'Nama maksimal 30 huruf.' : '',
   };
   const createReason = createErr.name || createErr.creator;
+  const createShownErr = (touched.name && createErr.name) || (touched.creator && createErr.creator);
 
   const idShape = /^[a-z0-9]+(-[a-z0-9]+)*$/;
   const joinErr = {
@@ -43,6 +44,7 @@ export default function HomePage() {
     name: joinName.trim() === '' ? 'Nama kamu wajib diisi.' : joinName.trim().length > 30 ? 'Nama maksimal 30 huruf.' : '',
   };
   const joinReason = joinErr.id || joinErr.name;
+  const joinShownErr = (touched.joinId && joinErr.id) || (touched.joinName && joinErr.name);
 
   const handleCreate = (e: FormEvent) => {
     e.preventDefault();
@@ -72,6 +74,31 @@ export default function HomePage() {
       </section>
 
       <div className="receipts">
+        <section className="receipt receipt--narrow-only" aria-labelledby="groups-heading">
+          <div className="r-sec">
+            <h2 id="groups-heading" className="title">Grup aktif</h2>
+          </div>
+          {groups.length > 0 ? (
+            <ul className="manifest">
+              {groups.map((g) => (
+                <li key={g.id}>
+                  <Link href={`/group/${g.id}`} className="manifest__row">
+                    <span>
+                      <span className="manifest__name">{g.name}</span>
+                      <span className="manifest__meta">
+                        {g.activeOrder ? `${g.activeOrder.store}, ${g.members.length} anggota, ongkir ${formatRupiah(g.activeOrder.deliveryFee)}` : `${g.members.length} anggota, belum ada pesanan`}
+                      </span>
+                    </span>
+                    <span className={groupStatus(g).live ? 'tag tag--live' : 'tag'}>{groupStatus(g).label}</span>
+                    <ArrowRight className="go" size={20} aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="empty">Belum ada grup. Buat satu di bawah untuk mulai patungan ongkir.</p>
+          )}
+        </section>
         <div className="receipt">
           <ReceiptHead title="Kilat" />
 
@@ -81,7 +108,7 @@ export default function HomePage() {
             <Field id="group-location" label="Antar ke" value={loc} onChange={(e) => setLoc(e.target.value)} placeholder="Contoh: Jl. Melati No. 22, Jakarta Selatan" autoComplete="off" />
             <Field id="group-creator" label="Nama kamu" value={creator} onChange={(e) => setCreator(e.target.value)} onBlur={() => touch('creator')} placeholder="Contoh: Wulan" autoComplete="name" error={touched.creator ? createErr.creator : ''} />
             <button type="submit" className="btn btn--block" disabled={Boolean(createReason)}>Buat grup</button>
-            {createReason ? <p className="why">Belum bisa dibuat. {createReason}</p> : null}
+            {createReason && !createShownErr ? <p className="why">Isi nama grup dan nama kamu untuk membuat grup.</p> : null}
           </form>
 
           <form onSubmit={handleJoin} className="r-sec form" aria-labelledby="join-heading" noValidate>
@@ -89,7 +116,7 @@ export default function HomePage() {
             <Field id="join-id" label="ID grup" figure value={joinId} onChange={(e) => setJoinId(e.target.value)} onBlur={() => touch('joinId')} placeholder="Contoh: kos-melati-lt-2" className="field--id" autoComplete="off" error={touched.joinId ? joinErr.id : ''} />
             <Field id="join-name" label="Nama kamu" value={joinName} onChange={(e) => setJoinName(e.target.value)} onBlur={() => touch('joinName')} placeholder="Contoh: Tiara" autoComplete="name" error={touched.joinName ? joinErr.name : ''} />
             <button type="submit" className="btn btn--plain btn--block" disabled={Boolean(joinReason)}>Gabung</button>
-            {joinReason ? <p className="why">Belum bisa gabung. {joinReason}</p> : null}
+            {joinReason && !joinShownErr ? <p className="why">Isi ID grup dan nama kamu untuk gabung.</p> : null}
           </form>
 
           <section className="r-sec" aria-label="Angka grup">
@@ -107,31 +134,6 @@ export default function HomePage() {
           </p>
         </div>
 
-        <section className="receipt receipt--narrow-only" aria-labelledby="groups-heading">
-          <div className="r-sec">
-            <h2 id="groups-heading" className="title">Grup aktif</h2>
-          </div>
-          {groups.length > 0 ? (
-            <ul className="manifest">
-              {groups.map((g) => (
-                <li key={g.id}>
-                  <Link href={`/group/${g.id}`} className="manifest__row">
-                    <span>
-                      <span className="manifest__name">{g.name}</span>
-                      <span className="manifest__meta">
-                        {g.members.length} anggota{g.activeOrder ? `, ongkir ${formatRupiah(g.activeOrder.deliveryFee)}` : ''}
-                      </span>
-                    </span>
-                    <span className={groupStatus(g).live ? 'tag tag--live' : 'tag'}>{groupStatus(g).label}</span>
-                    <ArrowRight className="go" size={20} aria-hidden="true" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="empty">Belum ada grup. Buat satu di atas untuk mulai patungan ongkir.</p>
-          )}
-        </section>
       </div>
     </div>
   );

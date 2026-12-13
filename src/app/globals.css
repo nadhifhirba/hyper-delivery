@@ -266,7 +266,7 @@ textarea.field { height: auto; padding: 12px; line-height: 1.6; resize: vertical
 .btn:disabled { cursor: not-allowed; background: var(--off); border-color: var(--off); color: var(--ink-soft); }
 .btn:disabled:hover { background: var(--off); color: var(--ink-soft); }
 .btn--plain { background: var(--paper); color: var(--ink); }
-.btn--plain:hover { background: var(--ink); color: var(--yellow); }
+.btn--plain:hover { background: var(--yellow); color: var(--ink); }
 .btn--block { width: 100%; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
 
@@ -382,7 +382,11 @@ textarea.field { height: auto; padding: 12px; line-height: 1.6; resize: vertical
 .ledger__who { display: block; margin-top: 2px; font-size: 0.9375rem; font-weight: 500; color: var(--ink-soft); }
 .ledger__who.fig { font-weight: 400; }
 
-.wa-box > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; }
+.wa-box > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 700; list-style: none; }
+.wa-box > summary::-webkit-details-marker { display: none; }
+.wa-box__chev { flex-shrink: 0; transition: transform 160ms var(--ease-out); }
+.wa-box[open] .wa-box__chev { transform: rotate(180deg); }
+.field--locked { background: var(--off); border-style: solid; color: var(--ink-soft); cursor: not-allowed; }
 .wa-box textarea { margin-top: 8px; }
 
 .sr-only {

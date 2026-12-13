@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useMemo, useState, type FormEvent } from 'react';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, Copy, Lock, Send, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Copy, Lock, Send, X } from 'lucide-react';
 import { Field, moneyText, normalizeAmount, numberError, typeRupiah } from '@/components/field';
 import { GroupBoard } from '@/components/group-board';
 import { ReceiptHead } from '@/components/receipt';
@@ -83,6 +83,7 @@ export default function GroupDetailPage() {
   const itemPristine = itemName === '' && itemPerson === '' && itemPrice === '';
   const feeShown = touched.fee || deliveryFeeDraft.trim() !== '';
   const startShownErr = (touched.store && startErr.store) || (feeShown && startErr.fee);
+  const itemShownErr = (touched.iname && itemErr.name) || (touched.iperson && itemErr.person) || (touched.iprice && itemErr.price);
   const liveFeeErr = feeLive === null ? '' : numberError(feeLive, feeRange);
 
   const handleStartOrder = (event: FormEvent<HTMLFormElement>) => {
@@ -138,17 +139,19 @@ export default function GroupDetailPage() {
 
   const handleLock = () => {
     lockOrder(group.id);
+    setFeeLive(null);
     setRemoved(null);
     setConfirmDone(false);
-    setStatus('Item dikunci. Struk ini yang dipakai untuk tagihan.');
+    setStatus('Item dan ongkir dikunci. Struk ini yang dipakai untuk tagihan.');
   };
 
   const handleUnlock = () => {
     unlockOrder(group.id);
-    setStatus('Kunci dibuka. Item bisa ditambah atau dihapus lagi.');
+    setStatus('Kunci dibuka. Item dan ongkir bisa diubah lagi.');
   };
 
   const handleFeeChange = (raw: string) => {
+    if (group.activeOrder?.state === 'dipesan') return;
     const value = typeRupiah(raw);
     setFeeLive(value);
     if (group.activeOrder && !numberError(value, feeRange)) {
@@ -195,7 +198,7 @@ export default function GroupDetailPage() {
         </div>
         {order ? (
           <p className="state-line">
-            {locked ? <><Lock size={16} aria-hidden="true" />Sudah dipesan lewat {order.platform}. Item dikunci, tagihan tidak berubah lagi.</> : <>Anggota masih bisa menitip item sebelum dipesan.</>}
+            {locked ? <><Lock size={16} aria-hidden="true" />Sudah dipesan lewat {order.platform}. Item dan ongkir dikunci, tagihan tidak berubah lagi.</> : <>Anggota masih bisa menitip item sebelum dipesan.</>}
           </p>
         ) : null}
         <p className="label" style={{ marginTop: 10 }}>ID grup, ketik ini saat gabung:</p>
@@ -208,11 +211,11 @@ export default function GroupDetailPage() {
         </div>
         <dl className="rows">
           <div><dt>Anggota</dt><dd className="fig">{group.members.length}</dd></div>
-          <div><dt>Platform</dt><dd>{order ? order.platform : 'Belum dipilih'}</dd></div>
+          <div><dt>Platform</dt><dd>{order ? order.platform : platform}</dd></div>
           <div>
             <dt>Ongkir</dt>
             <dd className="fig">
-              {order ? <a href="#fee-live" className="ref-link">{formatRupiah(order.deliveryFee)}<span className="ref-link__hint">ubah</span></a> : 'Belum diisi'}
+              {order ? (locked ? formatRupiah(order.deliveryFee) : <a href="#fee-live" className="ref-link">{formatRupiah(order.deliveryFee)}<span className="ref-link__hint">ubah</span></a>) : 'Belum diisi'}
             </dd>
           </div>
           <div><dt>Ikut bayar</dt><dd className="fig">{split ? split.participants.length : 0} orang</dd></div>
@@ -239,7 +242,7 @@ export default function GroupDetailPage() {
             <Field id="store" label="Toko atau restoran" value={storeName} onChange={(event) => setStoreName(event.target.value)} onBlur={() => touch('store')} placeholder="Contoh: Ayam Bakar Pak Ujang" error={touched.store ? startErr.store : ''} />
             <Field id="fee-start" label="Ongkir" figure value={deliveryFeeDraft} onChange={(event) => setDeliveryFeeDraft(typeRupiah(event.target.value))} onBlur={() => touch('fee')} inputMode="numeric" placeholder="Contoh: Rp 17.500" error={feeShown ? startErr.fee : ''} />
             <button type="submit" className="btn btn--block" disabled={Boolean(startReason)}>Mulai pesanan</button>
-            {startReason ? <p className="why">{startShownErr ? 'Belum bisa mulai. Betulkan isian yang bertanda merah.' : `Belum bisa mulai. ${startReason}`}</p> : null}
+            {startReason && !startShownErr ? <p className="why">Isi nama toko dan ongkir untuk mulai.</p> : null}
           </form>
 
           <div className="r-sec">
@@ -329,7 +332,7 @@ export default function GroupDetailPage() {
                 <div><dt>Item</dt><dd className="fig">{formatRupiah(split.totalItems)}</dd></div>
                 <div><dt>Ongkir</dt><dd className="fig">{formatRupiah(order.deliveryFee)}</dd></div>
                 <div className="grand"><dt>Total</dt><dd className="fig">{formatRupiah(split.grandTotal)}</dd></div>
-                {joined > 1 ? <div className="saved"><dt>Hemat ongkir bareng</dt><dd className="fig">{formatRupiah(order.deliveryFee * (joined - 1))}</dd></div> : null}
+                {joined > 1 ? <div className="saved"><dt>Hemat ongkir per orang</dt><dd className="fig">{formatRupiah(order.deliveryFee - split.deliveryShare)}</dd></div> : null}
               </dl>
             )}
           </section>
@@ -337,7 +340,7 @@ export default function GroupDetailPage() {
           <section className="r-sec" aria-labelledby="wa-heading">
             <h2 id="wa-heading" className="title">Kirim ke grup</h2>
             <details className="wa-box">
-              <summary>Lihat teks WhatsApp</summary>
+              <summary>Lihat teks WhatsApp<ChevronDown className="wa-box__chev" size={18} aria-hidden="true" /></summary>
               <label htmlFor="summary" className="sr-only">Teks WhatsApp siap kirim</label>
               <textarea id="summary" readOnly value={summary} className="field" rows={Math.min(summary.split('\n').length + 1, 14)} />
             </details>
@@ -386,9 +389,9 @@ export default function GroupDetailPage() {
           {locked ? (
             <section className="r-sec locked" aria-labelledby="locked-heading">
               <h2 id="locked-heading" className="title"><Lock size={20} aria-hidden="true" /> Item dikunci</h2>
-              <p className="sub">Pesanan sudah dibuat lewat {order.platform}, jadi item tidak bisa ditambah atau dihapus. Ongkir masih bisa disesuaikan dengan angka di aplikasi.</p>
+              <p className="sub">Pesanan sudah dibuat lewat {order.platform}, jadi item dan ongkir tidak bisa diubah lagi.</p>
               <button type="button" className="btn btn--plain" onClick={handleUnlock}>Buka kunci</button>
-              <p className="why">Buka kunci hanya kalau ada item yang ketinggalan.</p>
+              <p className="why">Buka kunci hanya kalau ada item yang ketinggalan atau ongkir di aplikasi berbeda.</p>
             </section>
           ) : (
             <form onSubmit={handleAddItem} className="r-sec form" aria-labelledby="item-heading">
@@ -400,14 +403,14 @@ export default function GroupDetailPage() {
               </datalist>
               <Field id="item-price" label="Harga" figure value={itemPrice} onChange={(event) => setItemPrice(typeRupiah(event.target.value))} onBlur={() => touch('iprice')} inputMode="numeric" placeholder="Contoh: Rp 27.500" error={touched.iprice ? itemErr.price : ''} />
               <button type="submit" className="btn btn--block" disabled={Boolean(itemReason)}>Tambah item</button>
-              {itemReason ? <p className="why">{itemPristine ? 'Isi item, pemesan, dan harga untuk menambah ke struk.' : `Belum bisa ditambah. ${itemReason}`}</p> : null}
+              {itemReason && !itemShownErr ? <p className="why">{itemPristine ? 'Isi item, pemesan, dan harga untuk menambah ke struk.' : 'Lengkapi item, pemesan, dan harga.'}</p> : null}
             </form>
           )}
 
           <section className="r-sec" aria-labelledby="split-heading">
             <h2 id="split-heading" className="title">Ongkir dibagi rata</h2>
             <div style={{ marginTop: 12 }}>
-              <Field id="fee-live" label="Ongkir" figure value={feeLive ?? moneyText(order.deliveryFee)} onChange={(event) => handleFeeChange(event.target.value)} inputMode="numeric" error={liveFeeErr} />
+              <Field id="fee-live" label={locked ? 'Ongkir, dikunci' : 'Ongkir'} figure value={locked ? moneyText(order.deliveryFee) : feeLive ?? moneyText(order.deliveryFee)} onChange={(event) => handleFeeChange(event.target.value)} inputMode="numeric" error={locked ? '' : liveFeeErr} readOnly={locked} aria-readonly={locked || undefined} className={locked ? 'field--locked' : undefined} />
             </div>
             <p className="rule-note">
               {split.participants.length > 0 ? (
@@ -419,7 +422,7 @@ export default function GroupDetailPage() {
               ) : (
                 <>Ongkir baru dibagi setelah ada item. Yang belum pesan tidak ikut bayar ongkir.</>
               )}
-              {liveFeeErr && <> Struk tetap memakai ongkir <span className="fig">{formatRupiah(order.deliveryFee)}</span> sampai angka baru benar.</>}
+              {!locked && liveFeeErr && <> Struk tetap memakai ongkir <span className="fig">{formatRupiah(order.deliveryFee)}</span> sampai angka baru benar.</>}
             </p>
             {locked ? null : idle.length > 0 || joined === 0 ? (
               <div className="invite" aria-labelledby="invite-heading">
