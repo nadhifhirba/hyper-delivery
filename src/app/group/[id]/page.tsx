@@ -37,6 +37,7 @@ export default function GroupDetailPage() {
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [removed, setRemoved] = useState<{ item: DeliveryItem; index: number } | null>(null);
   const [idCopied, setIdCopied] = useState(false);
+  const [otherPerson, setOtherPerson] = useState(false);
 
   const split = useMemo(() => (group?.activeOrder ? calculateSplit(group.activeOrder) : null), [group]);
   const summary = useMemo(() => {
@@ -76,14 +77,15 @@ export default function GroupDetailPage() {
   const startReason = startErr.store || startErr.fee;
   const itemErr = {
     name: itemName.trim() === '' ? 'Nama item wajib diisi.' : '',
-    person: itemPerson.trim() === '' ? 'Nama pemesan wajib diisi.' : '',
-    price: numberError(itemPrice, { label: 'Harga', min: 1, max: 5000000 }),
+    person: itemPerson.trim() === '' ? (otherPerson ? 'Nama pemesan wajib diisi.' : 'Pilih pemesan.') : '',
+    price: numberError(itemPrice, { label: 'Harga', min: 1, max: 5000000 }).replace('Harga minimal 1.', 'Harga minimal Rp 1.'),
   };
+  const priceShown = touched.iprice || itemPrice.trim() !== '';
   const itemReason = itemErr.name || itemErr.person || itemErr.price;
   const itemPristine = itemName === '' && itemPerson === '' && itemPrice === '';
   const feeShown = touched.fee || deliveryFeeDraft.trim() !== '';
   const startShownErr = (touched.store && startErr.store) || (feeShown && startErr.fee);
-  const itemShownErr = (touched.iname && itemErr.name) || (touched.iperson && itemErr.person) || (touched.iprice && itemErr.price);
+  const itemShownErr = (touched.iname && itemErr.name) || (touched.iperson && itemErr.person) || (priceShown && itemErr.price);
   const liveFeeErr = feeLive === null ? '' : numberError(feeLive, feeRange);
 
   const handleStartOrder = (event: FormEvent<HTMLFormElement>) => {
@@ -110,6 +112,7 @@ export default function GroupDetailPage() {
     });
     setItemName('');
     setItemPerson('');
+    setOtherPerson(false);
     setItemPrice('');
     setTouched((t) => ({ ...t, iname: false, iperson: false, iprice: false }));
     setRemoved(null);
@@ -397,13 +400,39 @@ export default function GroupDetailPage() {
             <form onSubmit={handleAddItem} className="r-sec form" aria-labelledby="item-heading">
               <h2 id="item-heading" className="title">Tambah item</h2>
               <Field id="item-name" label="Item" value={itemName} onChange={(event) => setItemName(event.target.value)} onBlur={() => touch('iname')} placeholder="Contoh: Nasi Goreng Kampung" error={touched.iname ? itemErr.name : ''} />
-              <Field id="item-person" label="Pemesan" value={itemPerson} onChange={(event) => setItemPerson(event.target.value)} onBlur={() => touch('iperson')} placeholder="Contoh: Anjas" list="members-list" error={touched.iperson ? itemErr.person : ''} />
-              <datalist id="members-list">
-                {group.members.map((m) => <option key={m} value={m} />)}
-              </datalist>
-              <Field id="item-price" label="Harga" figure value={itemPrice} onChange={(event) => setItemPrice(typeRupiah(event.target.value))} onBlur={() => touch('iprice')} inputMode="numeric" placeholder="Contoh: Rp 27.500" error={touched.iprice ? itemErr.price : ''} />
+              <fieldset className="field-wrap who">
+                <legend>Pemesan</legend>
+                <div className="who__chips">
+                  {group.members.map((m) => (
+                    <label key={m} className="who__chip">
+                      <input
+                        type="radio"
+                        name="item-person"
+                        value={m}
+                        checked={!otherPerson && itemPerson === m}
+                        onChange={() => { setOtherPerson(false); setItemPerson(m); }}
+                      />
+                      <span>{m}</span>
+                    </label>
+                  ))}
+                  <label className="who__chip who__chip--other">
+                    <input
+                      type="radio"
+                      name="item-person"
+                      value=""
+                      checked={otherPerson}
+                      onChange={() => { setOtherPerson(true); setItemPerson(''); }}
+                    />
+                    <span>Orang lain</span>
+                  </label>
+                </div>
+              </fieldset>
+              {otherPerson ? (
+                <Field id="item-person" label="Nama pemesan baru" value={itemPerson} onChange={(event) => setItemPerson(event.target.value)} onBlur={() => touch('iperson')} autoFocus error={touched.iperson ? itemErr.person : ''} />
+              ) : null}
+              <Field id="item-price" label="Harga" figure value={itemPrice} onChange={(event) => setItemPrice(typeRupiah(event.target.value))} onBlur={() => touch('iprice')} inputMode="numeric" placeholder="Contoh: Rp 27.500" error={priceShown ? itemErr.price : ''} />
               <button type="submit" className="btn btn--block" disabled={Boolean(itemReason)}>Tambah item</button>
-              {itemReason && !itemShownErr ? <p className="why">{itemPristine ? 'Isi item, pemesan, dan harga untuk menambah ke struk.' : 'Lengkapi item, pemesan, dan harga.'}</p> : null}
+              {itemReason && !itemShownErr ? <p className="why">{itemPristine ? 'Isi item, pilih pemesan, dan isi harga untuk menambah ke struk.' : `Belum lengkap: ${[itemErr.name && 'item', itemErr.person && 'pemesan', itemErr.price && 'harga'].filter(Boolean).join(', ')}.`}</p> : null}
             </form>
           )}
 

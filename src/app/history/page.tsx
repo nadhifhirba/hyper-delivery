@@ -1,8 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo } from 'react';
-import { GroupBoard } from '@/components/group-board';
+import { useMemo, useState } from 'react';
 import { ReceiptHead } from '@/components/receipt';
 import { calculateSplit, formatRupiah, useHyperDeliveryStore } from '@/lib/store';
 
@@ -10,12 +9,26 @@ export default function HistoryPage() {
   const history = useHyperDeliveryStore((state) => state.history);
   const groups = useHyperDeliveryStore((state) => state.groups);
 
+  const [only, setOnly] = useState<string | null>(null);
+
   const stats = useMemo(() => {
     const totalOrders = history.length;
     const totalFees = history.reduce((sum, order) => sum + order.deliveryFee, 0);
     const totalItems = history.reduce((sum, order) => sum + order.items.length, 0);
-    return { totalOrders, totalFees, totalItems };
+    const totalSpent = history.reduce((sum, order) => sum + calculateSplit(order).grandTotal, 0);
+    return { totalOrders, totalFees, totalItems, totalSpent };
   }, [history]);
+
+  const byGroup = useMemo(() => {
+    const map = new Map<string, { name: string; count: number }>();
+    for (const order of history) {
+      const entry = map.get(order.groupId) ?? { name: order.groupName, count: 0 };
+      map.set(order.groupId, { ...entry, count: entry.count + 1 });
+    }
+    return [...map.entries()];
+  }, [history]);
+
+  const shown = only ? history.filter((order) => order.groupId === only) : history;
 
   return (
     <div className="page">
@@ -25,31 +38,44 @@ export default function HistoryPage() {
           <span className="line"><span>pesanan</span></span>
         </h1>
         <p className="lead-note">Ongkir, item, dan pembagian akhir dari pesanan yang sudah selesai.</p>
-        <GroupBoard />
+        {history.length > 0 ? (
+          <section className="past" aria-labelledby="past-heading">
+            <h2 id="past-heading" className="past__title">Ringkasan</h2>
+            <dl className="past__figs">
+              <div><dt>Pesanan selesai</dt><dd className="fig">{stats.totalOrders}</dd></div>
+              <div><dt>Item tercatat</dt><dd className="fig">{stats.totalItems}</dd></div>
+              <div><dt>Ongkir terbagi</dt><dd className="fig">{formatRupiah(stats.totalFees)}</dd></div>
+              <div><dt>Total belanja</dt><dd className="fig">{formatRupiah(stats.totalSpent)}</dd></div>
+            </dl>
+            {byGroup.length > 1 ? (
+              <div className="past__filter" role="group" aria-label="Saring per grup">
+                <button type="button" className="past__chip" aria-pressed={only === null} onClick={() => setOnly(null)}>
+                  Semua <span className="fig">{history.length}</span>
+                </button>
+                {byGroup.map(([id, entry]) => (
+                  <button key={id} type="button" className="past__chip" aria-pressed={only === id} onClick={() => setOnly(id)}>
+                    {entry.name} <span className="fig">{entry.count}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </section>
+        ) : null}
       </section>
 
       <div className="receipts">
-        <div className="receipt">
-          <ReceiptHead title="Kilat" meta="Total" />
-          <section className="r-sec" aria-label="Angka riwayat">
-            <dl className="rows" style={{ marginTop: 0 }}>
-              <div><dt>Pesanan selesai</dt><dd className="fig">{stats.totalOrders}</dd></div>
-              <div><dt>Item tercatat</dt><dd className="fig">{stats.totalItems}</dd></div>
-              <div className="grand"><dt>Ongkir terbagi</dt><dd className="fig">{formatRupiah(stats.totalFees)}</dd></div>
-            </dl>
-          </section>
-        </div>
-
-        {history.map((order) => {
+        {shown.map((order) => {
           const group = groups.find((entry) => entry.id === order.groupId);
           const split = calculateSplit(order);
-          const when = new Date(order.completedAt).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' });
+          const when = new Date(order.completedAt).toLocaleString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
+          const at = new Date(order.completedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' });
           return (
             <article key={order.id} className="receipt">
-              <ReceiptHead title={order.store} meta={when} />
+              <ReceiptHead title="Kilat" meta={order.platform} />
               <section className="r-sec">
-                <h2 className="title">{order.groupName}</h2>
-                <p className="sub">{split.participants.length} peserta, total <span className="fig">{formatRupiah(split.grandTotal)}</span></p>
+                <h2 className="title">{order.store}</h2>
+                <p className="order-when">{when}, pukul <span className="fig">{at}</span></p>
+                <p className="sub">{order.groupName}, {split.participants.length} peserta, total <span className="fig">{formatRupiah(split.grandTotal)}</span></p>
                 <table className="ledger">
                   <caption className="sr-only">Item pesanan</caption>
                   <thead>
