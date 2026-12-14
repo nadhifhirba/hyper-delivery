@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useState, useMemo, type FormEvent } from 'react';
-import { ArrowRight, Check } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { ArrowRight, Check, Plus } from 'lucide-react';
 import { Field } from '@/components/field';
 import { ReceiptHead } from '@/components/receipt';
 import { StatusTag } from '@/components/status-tag';
@@ -10,6 +11,7 @@ import { GroupBoard } from '@/components/group-board';
 import { formatRupiah, groupStatus, useHyperDeliveryStore } from '@/lib/store';
 
 export default function HomePage() {
+  const router = useRouter();
   const groups = useHyperDeliveryStore((s) => s.groups);
   const createGroup = useHyperDeliveryStore((s) => s.createGroup);
   const joinGroup = useHyperDeliveryStore((s) => s.joinGroup);
@@ -52,25 +54,40 @@ export default function HomePage() {
     if (createReason) return;
     const id = createGroup({ name: name.trim(), location: loc.trim(), creator: creator.trim() });
     setName(''); setLoc(''); setCreator(''); setTouched({});
-    setNotice(`Grup jadi. Bagikan ID ini ke anggota: ${id}`);
+    setNotice('Grup jadi. Membuka grupnya…');
+    router.push(`/group/${id}?baru=1`);
   };
 
   const handleJoin = (e: FormEvent) => {
     e.preventDefault();
     if (joinReason) return;
-    joinGroup(joinId.trim(), joinName);
+    const id = joinId.trim();
+    joinGroup(id, joinName);
     setJoinId(''); setJoinName(''); setTouched({});
-    setNotice('Kamu sudah masuk grup.');
+    setNotice('Kamu sudah masuk grup. Membuka grupnya…');
+    router.push(`/group/${id}?gabung=1`);
   };
 
   return (
     <div className="page">
       <section className="page__lead" aria-label="Kilat">
         <h1 className="is-home">
-          <span className="line"><span>Satu <br className="desk-br" />ongkir,</span></span>
-          <span className="line"><span>dibagi <br className="desk-br" />rata.</span></span>
+          <span className="line"><span>Satu ongkir,</span></span>
+          <span className="line"><span>dibagi rata.</span></span>
         </h1>
         <p className="lead-note">Satu kurir, satu ongkir, semua ikut bayar. Struknya langsung jadi.</p>
+        <button
+          type="button"
+          className="btn lead-cta"
+          onClick={() => {
+            const el = document.getElementById('group-name');
+            el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el?.focus({ preventScroll: true });
+          }}
+        >
+          <Plus size={20} strokeWidth={3} aria-hidden="true" />
+          Buat grup baru
+        </button>
         <figure className="lead-art">
           <img
             src="/hero-1600.webp"
@@ -98,12 +115,12 @@ export default function HomePage() {
                   <Link href={`/group/${g.id}`} className="manifest__row">
                     <span>
                       <span className="manifest__name">{g.name}</span>
+                      <StatusTag kind={groupStatus(g).kind} label={groupStatus(g).label} />
                       <span className="manifest__meta">
                         {g.activeOrder ? `${g.activeOrder.store}, ${g.members.length} anggota, ongkir ${formatRupiah(g.activeOrder.deliveryFee)}` : `${g.members.length} anggota, belum ada pesanan`}
                       </span>
                     </span>
-                    <StatusTag kind={groupStatus(g).kind} label={groupStatus(g).label} />
-                    <ArrowRight className="go" size={20} aria-hidden="true" />
+                    <span className="go">Buka<ArrowRight size={18} strokeWidth={2.5} aria-hidden="true" /></span>
                   </Link>
                 </li>
               ))}

@@ -14,6 +14,14 @@ export function Mark({ className, title }: Props) {
   );
 }
 
+export function Bolt({ className, title }: Props) {
+  return (
+    <svg viewBox="0 0 26 32" className={className} fill="currentColor" {...a11y(title)}>
+      <path transform="translate(13 16) skewX(-6) translate(-12 -16)" d={BOLT} />
+    </svg>
+  );
+}
+
 export function Wordmark({ className, title }: Props) {
   return (
     <svg viewBox="45 -740 3409 795" className={className} fill="currentColor" {...a11y(title)}>

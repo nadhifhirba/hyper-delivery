@@ -79,7 +79,7 @@ export default function HistoryPage() {
               <section className="r-sec">
                 <h2 className="title">{order.store}</h2>
                 <p className="order-when">{when}, pukul {at}</p>
-                <p className="sub">{order.groupName}, {split.participants.length} peserta, total <span className="fig">{formatRupiah(split.grandTotal)}</span></p>
+                <p className="sub">{order.groupName}, {split.participants.length} anggota ikut bayar, total <span className="fig">{formatRupiah(split.grandTotal)}</span></p>
                 <table className="ledger">
                   <caption className="sr-only">Item pesanan</caption>
                   <thead>
@@ -125,6 +125,7 @@ export default function HistoryPage() {
             <section className="r-sec">
               <p className="title">Belum ada riwayat</p>
               <p className="sub">Pesanan yang ditandai selesai muncul di sini.</p>
+              <Link href="/" className="btn btn--plain btn--block" style={{ marginTop: 16 }}>Lihat grup aktif</Link>
             </section>
           </div>
         ) : null}

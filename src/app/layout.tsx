@@ -17,7 +17,7 @@ import './globals.css';
 export const metadata: Metadata = {
   appleWebApp: { capable: true, title: 'Kilat', statusBarStyle: 'default' },
   icons: { apple: '/icons/apple-touch-icon.png' },
-  title: { default: 'Kilat — Patungan Ongkir', template: '%s — Kilat' },
+  title: { default: 'Grup · Kilat', template: '%s · Kilat' },
   description: 'Kilat membagi satu ongkir ke semua yang ikut pesan. Catat item per orang, hitung otomatis, kirim struknya ke WhatsApp.',
 };
 

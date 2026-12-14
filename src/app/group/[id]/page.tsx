@@ -1,19 +1,23 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState, type FormEvent } from 'react';
-import { useParams } from 'next/navigation';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useParams, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Check, ChevronDown, Copy, Lock, Send, X } from 'lucide-react';
 import { Field, moneyText, normalizeAmount, numberError, typeRupiah } from '@/components/field';
 import { GroupBoard } from '@/components/group-board';
 import { ReceiptHead } from '@/components/receipt';
 import { StatusTag } from '@/components/status-tag';
+import { Tally } from '@/components/tally';
 import { useStoreHydrated } from '@/components/store-sync';
 import { buildWhatsAppSummary, calculateSplit, formatRupiah, groupStatus, shareFor, useHyperDeliveryStore, type DeliveryItem } from '@/lib/store';
 
 export default function GroupDetailPage() {
   const params = useParams<{ id: string }>();
   const groupId = params.id;
+  const search = useSearchParams();
+  const welcome = search.get('baru') ? 'Grup jadi. Salin ID di bawah dan bagikan ke anggota, lalu mulai pesanan.'
+    : search.get('gabung') ? 'Kamu sudah masuk grup. Titip item di bawah.' : '';
 
   const group = useHyperDeliveryStore((state) => state.groups.find((entry) => entry.id === groupId));
   const startOrder = useHyperDeliveryStore((state) => state.startOrder);
@@ -47,6 +51,11 @@ export default function GroupDetailPage() {
     if (!group?.activeOrder) return '';
     return buildWhatsAppSummary(group, group.activeOrder);
   }, [group]);
+
+  const groupName = group?.name;
+  useEffect(() => {
+    if (groupName) document.title = `${groupName} · Kilat`;
+  }, [groupName]);
 
   if (!group && !hydrated) {
     return <div className="page page--group" aria-busy="true" />;
@@ -201,6 +210,7 @@ export default function GroupDetailPage() {
   const infoCard = (
     <div className="receipt receipt--info">
       <ReceiptHead title="Kilat" />
+      {welcome ? <p className="notice notice--top" role="status"><Check size={18} aria-hidden="true" />{welcome}</p> : null}
       <section className="r-sec">
         <div className="r-head">
           <h2 className="title">{order ? order.store : 'Belum ada pesanan'}</h2>
@@ -357,7 +367,7 @@ export default function GroupDetailPage() {
             <p className="rule-note">
               {split.participants.length > 0 ? (
                 <>
-                  <span className="fig">{formatRupiah(order.deliveryFee)} ÷ {split.participants.length}</span> = <span className="fig">{formatRupiah(split.deliveryShare)}</span> per orang.
+                  <span className="fig">{formatRupiah(order.deliveryFee)} ÷ {split.participants.length}</span> = <span className="fig share"><Tally value={split.deliveryShare} format={formatRupiah} /></span> per orang.
                   {split.remainder > 0 && <> Sisa <span className="fig">{formatRupiah(split.remainder)}</span> masuk ke tagihan {split.participants.slice(0, split.remainder).join(', ')}.</>}
                   {idle.length > 0 && <> {idle.join(', ')} belum pesan, jadi belum kena ongkir.</>}
                 </>
@@ -404,7 +414,7 @@ export default function GroupDetailPage() {
                 <div key={row.person} className="bill-row">
                   <div className="bill-row__head">
                     <span>{row.person}</span>
-                    <span className="fig">{formatRupiah(row.total)}</span>
+                    <span className="fig"><Tally value={row.total} format={formatRupiah} /></span>
                   </div>
                   <dl>
                     {row.items.map((item) => (
@@ -414,7 +424,7 @@ export default function GroupDetailPage() {
                           {formatRupiah(item.price)}
                           {locked ? null : (
                             <button type="button" className="bill-x" onClick={() => handleRemove(item)} aria-label={`Hapus ${item.name} milik ${row.person}`}>
-                              <X size={16} aria-hidden="true" />
+                              <X size={18} strokeWidth={2.5} aria-hidden="true" />
                             </button>
                           )}
                         </dd>
@@ -422,7 +432,7 @@ export default function GroupDetailPage() {
                     ))}
                     <div>
                       <dt>Ongkir</dt>
-                      <dd className="fig">{formatRupiah(row.deliveryShare)}</dd>
+                      <dd className="fig"><Tally value={row.deliveryShare} format={formatRupiah} /></dd>
                     </div>
                   </dl>
                 </div>
@@ -439,8 +449,8 @@ export default function GroupDetailPage() {
               <dl className="rows">
                 <div><dt>Item</dt><dd className="fig">{formatRupiah(split.totalItems)}</dd></div>
                 <div><dt>Ongkir</dt><dd className="fig">{formatRupiah(order.deliveryFee)}</dd></div>
-                <div className="grand"><dt>Total</dt><dd className="fig">{formatRupiah(split.grandTotal)}</dd></div>
-                {joined > 1 ? <div className="saved"><dt>Hemat ongkir per orang</dt><dd className="fig">{formatRupiah(order.deliveryFee - split.deliveryShare)}</dd></div> : null}
+                <div className="grand"><dt>Total</dt><dd className="fig"><Tally value={split.grandTotal} format={formatRupiah} /></dd></div>
+                {joined > 1 ? <div className="saved"><dt>Hemat ongkir per orang</dt><dd className="fig"><Tally value={order.deliveryFee - split.deliveryShare} format={formatRupiah} /></dd></div> : null}
               </dl>
             )}
           </section>

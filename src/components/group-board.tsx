@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import { StatusTag } from '@/components/status-tag';
 import { formatRupiah, groupStatus, useHyperDeliveryStore } from '@/lib/store';
 
@@ -19,6 +20,7 @@ export function GroupBoard({ currentId, title = 'Grup aktif' }: { currentId?: st
               <li key={g.id}>
                 <Link href={`/group/${g.id}`} className="lead-board__row">
                   <span className="lead-board__name">{g.name}</span>
+                  <span className="go lead-board__go">Buka<ArrowRight size={18} strokeWidth={2.5} aria-hidden="true" /></span>
                   <StatusTag kind={st.kind} label={st.label} className="lead-board__tag" />
                   <span className="lead-board__meta">
                     {g.activeOrder
