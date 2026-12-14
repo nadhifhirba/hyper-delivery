@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { StatusTag } from '@/components/status-tag';
 import { formatRupiah, groupStatus, useHyperDeliveryStore } from '@/lib/store';
 
 export function GroupBoard({ currentId, title = 'Grup aktif' }: { currentId?: string; title?: string }) {
@@ -18,7 +19,7 @@ export function GroupBoard({ currentId, title = 'Grup aktif' }: { currentId?: st
               <li key={g.id}>
                 <Link href={`/group/${g.id}`} className="lead-board__row">
                   <span className="lead-board__name">{g.name}</span>
-                  <span className={st.live ? 'tag tag--live lead-board__tag' : 'tag lead-board__tag'}>{st.label}</span>
+                  <StatusTag kind={st.kind} label={st.label} className="lead-board__tag" />
                   <span className="lead-board__meta">
                     {g.activeOrder
                       ? <>{g.activeOrder.store}, {g.members.length} anggota, ongkir <span className="fig">{formatRupiah(g.activeOrder.deliveryFee)}</span></>

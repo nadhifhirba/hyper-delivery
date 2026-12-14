@@ -28,7 +28,11 @@ export default function HistoryPage() {
     return [...map.entries()];
   }, [history]);
 
-  const shown = only ? history.filter((order) => order.groupId === only) : history;
+  const newestFirst = useMemo(
+    () => [...history].sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime()),
+    [history],
+  );
+  const shown = only ? newestFirst.filter((order) => order.groupId === only) : newestFirst;
 
   return (
     <div className="page">
@@ -74,7 +78,7 @@ export default function HistoryPage() {
               <ReceiptHead title="Kilat" meta={order.platform} />
               <section className="r-sec">
                 <h2 className="title">{order.store}</h2>
-                <p className="order-when">{when}, pukul <span className="fig">{at}</span></p>
+                <p className="order-when">{when}, pukul {at}</p>
                 <p className="sub">{order.groupName}, {split.participants.length} peserta, total <span className="fig">{formatRupiah(split.grandTotal)}</span></p>
                 <table className="ledger">
                   <caption className="sr-only">Item pesanan</caption>

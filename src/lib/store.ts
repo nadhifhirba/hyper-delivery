@@ -89,12 +89,14 @@ export const matchMember = (members: string[], name: string) => {
 
 export const shareFor = (fee: number, people: number) => Math.floor(fee / Math.max(people, 1));
 
-export const groupStatus = (group: Group) =>
+export type GroupStatusKind = 'open' | 'collecting' | 'ordered';
+
+export const groupStatus = (group: Group): { label: string; live: boolean; kind: GroupStatusKind } =>
   !group.activeOrder
-    ? { label: 'Terbuka', live: false }
+    ? { label: 'Terbuka', live: false, kind: 'open' }
     : group.activeOrder.state === 'dipesan'
-      ? { label: 'Dipesan', live: true }
-      : { label: 'Kumpul titipan', live: true };
+      ? { label: 'Dipesan', live: true, kind: 'ordered' }
+      : { label: 'Kumpul titipan', live: true, kind: 'collecting' };
 
 export const formatRupiah = (value: number) =>
   new Intl.NumberFormat('id-ID', {

@@ -5,6 +5,7 @@ import { useState, useMemo, type FormEvent } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import { Field } from '@/components/field';
 import { ReceiptHead } from '@/components/receipt';
+import { StatusTag } from '@/components/status-tag';
 import { GroupBoard } from '@/components/group-board';
 import { formatRupiah, groupStatus, useHyperDeliveryStore } from '@/lib/store';
 
@@ -70,6 +71,18 @@ export default function HomePage() {
           <span className="line"><span>dibagi <br className="desk-br" />rata.</span></span>
         </h1>
         <p className="lead-note">Satu kurir, satu ongkir, semua ikut bayar. Struknya langsung jadi.</p>
+        <figure className="lead-art">
+          <img
+            src="/hero-1600.webp"
+            srcSet="/hero-800.webp 800w, /hero-1600.webp 1600w"
+            sizes="(min-width: 961px) 700px, 145vw"
+            width={1600}
+            height={900}
+            loading="eager"
+            decoding="async"
+            alt="Tiga struk kuning bersambung: kotak mi, skuter kurir dengan boks antar, dan wadah makanan."
+          />
+        </figure>
         <GroupBoard />
       </section>
 
@@ -89,7 +102,7 @@ export default function HomePage() {
                         {g.activeOrder ? `${g.activeOrder.store}, ${g.members.length} anggota, ongkir ${formatRupiah(g.activeOrder.deliveryFee)}` : `${g.members.length} anggota, belum ada pesanan`}
                       </span>
                     </span>
-                    <span className={groupStatus(g).live ? 'tag tag--live' : 'tag'}>{groupStatus(g).label}</span>
+                    <StatusTag kind={groupStatus(g).kind} label={groupStatus(g).label} />
                     <ArrowRight className="go" size={20} aria-hidden="true" />
                   </Link>
                 </li>

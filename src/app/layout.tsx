@@ -9,7 +9,7 @@ import '@fontsource/rubik/latin-900.css';
 import '@fontsource/space-mono/latin-400.css';
 import '@fontsource/space-mono/latin-700.css';
 import { Nav } from '@/components/nav';
-import { Bolt } from '@/components/bolt';
+import { Wordmark } from '@/components/logo';
 import { StoreSync } from '@/components/store-sync';
 import './globals.css';
 
@@ -37,8 +37,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <div className="shell">
           <header className="app-header">
             <Link href="/" className="wordmark" aria-label="Kilat, beranda">
-              <Bolt className="wordmark__bolt" />
-              <span aria-hidden="true">KILAT</span>
+              <Wordmark className="wordmark__word" />
             </Link>
             <Nav />
           </header>
