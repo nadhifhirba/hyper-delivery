@@ -21,6 +21,7 @@ export default function HomePage() {
   const [creator, setCreator] = useState('');
   const [joinId, setJoinId] = useState('');
   const [joinName, setJoinName] = useState('');
+  const [joinOpen, setJoinOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const touch = (key: string) => setTouched((t) => ({ ...t, [key]: true }));
@@ -90,11 +91,11 @@ export default function HomePage() {
         </button>
         <figure className="lead-art">
           <img
-            src="/hero-1600.webp"
-            srcSet="/hero-800.webp 800w, /hero-1600.webp 1600w"
-            sizes="(min-width: 961px) 700px, 145vw"
-            width={1600}
-            height={900}
+            src="/kurir-1034.webp"
+            srcSet="/kurir-517.webp 517w, /kurir-1034.webp 1034w"
+            sizes="(min-width: 961px) 480px, 100vw"
+            width={1034}
+            height={346}
             loading="eager"
             decoding="async"
             alt="Tiga struk kuning bersambung: kotak mi, skuter kurir dengan boks antar, dan wadah makanan."
@@ -120,7 +121,7 @@ export default function HomePage() {
                         {g.activeOrder ? `${g.activeOrder.store}, ${g.members.length} anggota, ongkir ${formatRupiah(g.activeOrder.deliveryFee)}` : `${g.members.length} anggota, belum ada pesanan`}
                       </span>
                     </span>
-                    <span className="go">Buka<ArrowRight size={18} strokeWidth={2.5} aria-hidden="true" /></span>
+                    <span className="go go--icon" aria-hidden="true"><ArrowRight size={22} strokeWidth={2.5} /></span>
                   </Link>
                 </li>
               ))}
@@ -143,10 +144,25 @@ export default function HomePage() {
 
           <form onSubmit={handleJoin} className="r-sec form" aria-labelledby="join-heading" noValidate>
             <h2 id="join-heading" className="title">Gabung grup</h2>
+            <button
+              type="button"
+              className="btn btn--plain join-open"
+              aria-expanded={joinOpen}
+              aria-controls="join-fields"
+              onClick={() => {
+                setJoinOpen(true);
+                window.setTimeout(() => document.getElementById('join-id')?.focus(), 0);
+              }}
+            >
+              Punya ID grup?
+              <ArrowRight size={20} strokeWidth={2.5} aria-hidden="true" />
+            </button>
+            <div id="join-fields" className="form" hidden={!joinOpen}>
             <Field id="join-id" label="ID grup" figure value={joinId} onChange={(e) => setJoinId(e.target.value)} onBlur={() => touch('joinId')} placeholder="Contoh: kos-melati-lt-2" className="field--id" autoComplete="off" error={touched.joinId ? joinErr.id : ''} />
             <Field id="join-name" label="Nama kamu" value={joinName} onChange={(e) => setJoinName(e.target.value)} onBlur={() => touch('joinName')} placeholder="Contoh: Tiara" autoComplete="name" error={touched.joinName ? joinErr.name : ''} />
             <button type="submit" className="btn btn--plain btn--block" disabled={Boolean(joinReason)}>Gabung</button>
             {joinReason && !joinShownErr ? <p className="why">Isi ID grup dan nama kamu untuk gabung.</p> : null}
+            </div>
           </form>
 
           <section className="r-sec" aria-label="Angka grup">

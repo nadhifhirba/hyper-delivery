@@ -235,7 +235,7 @@ export default function GroupDetailPage() {
           <div>
             <dt>Ongkir</dt>
             <dd className="fig">
-              {order ? (locked ? formatRupiah(order.deliveryFee) : <a href="#fee-live" className="ref-link">{formatRupiah(order.deliveryFee)}<span className="ref-link__hint">ubah</span></a>) : 'Belum diisi'}
+              {order ? (locked ? formatRupiah(order.deliveryFee) : <>{formatRupiah(order.deliveryFee)}<a href="#fee-live" className="btn btn--plain btn--sm fee-edit" aria-label="Ubah ongkir">Ubah</a></>) : 'Belum diisi'}
             </dd>
           </div>
           <div><dt>Ikut bayar</dt><dd className="fig">{split ? split.participants.length : 0} orang</dd></div>
