@@ -661,18 +661,10 @@ body {
 .status--open .status__dot { border: 2px solid var(--ink); }
 .status--ordered { color: var(--ink-soft); }
 @media (prefers-reduced-motion: no-preference) {
-  .status--collecting .status__dot::after {
-    content: "";
-    position: absolute;
-    inset: -2px;
-    border-radius: 50%;
-    border: 2px solid var(--ink);
-    animation: ping 1.8s var(--ease-out) infinite;
-  }
+  .status--collecting .status__dot { animation: blink 1.6s steps(1, end) infinite; }
 }
-@keyframes ping {
-  from { transform: scale(0.7); opacity: 0.9; }
-  to { transform: scale(2.1); opacity: 0; }
+@keyframes blink {
+  50% { opacity: 0.25; }
 }
 .manifest__row .status { margin: 4px 0 2px; }
 
@@ -696,6 +688,8 @@ body {
 .btn--sm { min-height: 44px; }
 .ref-link { min-height: 44px; align-items: center; }
 .members .tag { border: 0; background: var(--yellow); padding: 4px 10px; font-weight: 700; }
+.members .tag--idle { background: var(--paper); box-shadow: inset 0 0 0 2px var(--ink); color: var(--ink-soft); }
+.tag__note { margin-left: 6px; font-weight: 400; }
 
 .join-open { width: 100%; justify-content: space-between; }
 .join-open[aria-expanded="true"] { display: none; }
@@ -703,3 +697,4 @@ body {
 .bill-row dl > div:has(.bill-x) { align-items: center; min-height: 48px; }
 .fee-edit { min-height: 44px; margin-left: 10px; padding: 0 14px; font-family: var(--font-body, inherit); }
 .rows > div:has(.fee-edit) { align-items: center; }
+#create-heading { scroll-margin-top: 20px; }

@@ -242,7 +242,9 @@ export default function GroupDetailPage() {
         </dl>
         <div className="members" aria-label="Anggota grup">
           {group.members.map((member) => (
-            <span key={member} className="tag">{member}</span>
+            idle.includes(member)
+              ? <span key={member} className="tag tag--idle">{member}<span className="sr-only">, </span><span className="tag__note">belum pesan</span></span>
+              : <span key={member} className="tag">{member}</span>
           ))}
         </div>
       </section>
@@ -450,7 +452,7 @@ export default function GroupDetailPage() {
                 <div><dt>Item</dt><dd className="fig">{formatRupiah(split.totalItems)}</dd></div>
                 <div><dt>Ongkir</dt><dd className="fig">{formatRupiah(order.deliveryFee)}</dd></div>
                 <div className="grand"><dt>Total</dt><dd className="fig"><Tally value={split.grandTotal} format={formatRupiah} /></dd></div>
-                {joined > 1 ? <div className="saved"><dt>Hemat ongkir per orang</dt><dd className="fig"><Tally value={order.deliveryFee - split.deliveryShare} format={formatRupiah} /></dd></div> : null}
+                {joined > 1 ? <div className="saved"><dt>Hemat tiap orang dibanding pesan sendiri</dt><dd className="fig"><Tally value={order.deliveryFee - split.deliveryShare} format={formatRupiah} /></dd></div> : null}
               </dl>
             )}
           </section>

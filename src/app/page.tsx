@@ -81,9 +81,8 @@ export default function HomePage() {
           type="button"
           className="btn lead-cta"
           onClick={() => {
-            const el = document.getElementById('group-name');
-            el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            el?.focus({ preventScroll: true });
+            document.getElementById('create-heading')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            document.getElementById('group-name')?.focus({ preventScroll: true });
           }}
         >
           <Plus size={20} strokeWidth={3} aria-hidden="true" />

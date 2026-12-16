@@ -24,7 +24,7 @@ export function GroupBoard({ currentId, title = 'Grup aktif' }: { currentId?: st
                   <StatusTag kind={st.kind} label={st.label} className="lead-board__tag" />
                   <span className="lead-board__meta">
                     {g.activeOrder
-                      ? <>{g.activeOrder.store}, {g.members.length} anggota, ongkir <span className="fig">{formatRupiah(g.activeOrder.deliveryFee)}</span></>
+                      ? <>{g.activeOrder.store}, {g.members.length} anggota, ongkir {formatRupiah(g.activeOrder.deliveryFee)}</>
                       : <>{g.members.length} anggota, belum ada pesanan</>}
                   </span>
                 </Link>
