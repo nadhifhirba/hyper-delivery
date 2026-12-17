@@ -563,8 +563,7 @@ body .desk-br { display: none; }
 .who { margin: 0; padding: 0; border: 0; min-width: 0; }
 .who legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
 .who__chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.who__chip { position: relative; display: inline-flex; }
-.who__chip input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.who__chip { display: inline-flex; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .who__chip span {
   display: inline-flex;
   align-items: center;
@@ -576,8 +575,9 @@ body .desk-br { display: none; }
   transition: background-color 160ms var(--ease-out);
 }
 .who__chip:hover span { background: var(--paper-hover); }
-.who__chip input:checked + span { background: var(--ink); color: var(--yellow); }
-.who__chip input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 3px; }
+.who__chip[aria-pressed="true"] span { background: var(--ink); color: var(--yellow); }
+.who__chip:focus-visible { outline: none; }
+.who__chip:focus-visible span { outline: 3px solid var(--ink); outline-offset: 3px; }
 .who__chip--other span { border-style: solid; font-weight: 500; }
 
 .past { margin-top: 40px; max-width: 30rem; border-top: 4px solid var(--ink); }
@@ -698,3 +698,6 @@ body {
 .fee-edit { min-height: 44px; margin-left: 10px; padding: 0 14px; font-family: var(--font-body, inherit); }
 .rows > div:has(.fee-edit) { align-items: center; }
 #create-heading { scroll-margin-top: 20px; }
+
+.manifest__next { display: block; margin-top: 2px; color: var(--ink); font-size: 0.9375rem; font-weight: 700; }
+.lead-board__next { grid-column: 1 / -1; color: var(--ink); font-size: 0.9375rem; font-weight: 700; }

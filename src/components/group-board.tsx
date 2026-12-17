@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { StatusTag } from '@/components/status-tag';
-import { formatRupiah, groupStatus, useHyperDeliveryStore } from '@/lib/store';
+import { formatRupiah, groupStatus, nextStep, useHyperDeliveryStore } from '@/lib/store';
 
 export function GroupBoard({ currentId, title = 'Grup aktif' }: { currentId?: string; title?: string }) {
   const groups = useHyperDeliveryStore((s) => s.groups);
@@ -27,6 +27,7 @@ export function GroupBoard({ currentId, title = 'Grup aktif' }: { currentId?: st
                       ? <>{g.activeOrder.store}, {g.members.length} anggota, ongkir {formatRupiah(g.activeOrder.deliveryFee)}</>
                       : <>{g.members.length} anggota, belum ada pesanan</>}
                   </span>
+                  <span className="lead-board__next">{nextStep(g)}</span>
                 </Link>
               </li>
             );

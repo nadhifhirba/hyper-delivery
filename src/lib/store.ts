@@ -98,6 +98,20 @@ export const groupStatus = (group: Group): { label: string; live: boolean; kind:
       ? { label: 'Dipesan', live: true, kind: 'ordered' }
       : { label: 'Kumpul titipan', live: true, kind: 'collecting' };
 
+const listNames = (names: string[]) =>
+  names.length <= 2 ? names.join(' dan ') : `${names.slice(0, 2).join(', ')} dan ${names.length - 2} lainnya`;
+
+export const nextStep = (group: Group) => {
+  const order = group.activeOrder;
+  if (!order) return 'Mulai titipan pertama';
+  if (order.state === 'dipesan') return 'Sudah dipesan, tinggal kirim struk ke grup';
+  const joined = new Set(order.items.map((item) => item.person.trim()));
+  const idle = group.members.filter((member) => !joined.has(member));
+  if (order.items.length === 0) return 'Belum ada yang titip';
+  if (idle.length === 0) return `Semua sudah titip, tinggal pesan di ${order.platform}`;
+  return `${listNames(idle)} belum pesan`;
+};
+
 export const formatRupiah = (value: number) =>
   new Intl.NumberFormat('id-ID', {
     style: 'currency',

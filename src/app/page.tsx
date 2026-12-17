@@ -8,7 +8,7 @@ import { Field } from '@/components/field';
 import { ReceiptHead } from '@/components/receipt';
 import { StatusTag } from '@/components/status-tag';
 import { GroupBoard } from '@/components/group-board';
-import { formatRupiah, groupStatus, useHyperDeliveryStore } from '@/lib/store';
+import { formatRupiah, groupStatus, nextStep, useHyperDeliveryStore } from '@/lib/store';
 
 export default function HomePage() {
   const router = useRouter();
@@ -119,6 +119,7 @@ export default function HomePage() {
                       <span className="manifest__meta">
                         {g.activeOrder ? `${g.activeOrder.store}, ${g.members.length} anggota, ongkir ${formatRupiah(g.activeOrder.deliveryFee)}` : `${g.members.length} anggota, belum ada pesanan`}
                       </span>
+                      <span className="manifest__next">{nextStep(g)}</span>
                     </span>
                     <span className="go go--icon" aria-hidden="true"><ArrowRight size={22} strokeWidth={2.5} /></span>
                   </Link>
