@@ -104,7 +104,7 @@ export default function HistoryPage() {
                   <tbody>
                     {split.breakdown.map((row) => (
                       <tr key={row.person}>
-                        <td>{row.person}<span className="ledger__who fig">{formatRupiah(row.itemTotal)} + ongkir {formatRupiah(row.deliveryShare)}</span></td>
+                        <td>{row.person}<span className="ledger__who fig"><span className="nowrap">{formatRupiah(row.itemTotal)}</span> <span className="nowrap">+ ongkir {formatRupiah(row.deliveryShare)}</span></span></td>
                         <td className="num fig">{formatRupiah(row.total)}</td>
                       </tr>
                     ))}

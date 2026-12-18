@@ -136,7 +136,7 @@ export default function HomePage() {
           <form onSubmit={handleCreate} className="r-sec form" aria-labelledby="create-heading" noValidate>
             <h2 id="create-heading" className="title">Buat grup</h2>
             <Field id="group-name" label="Nama grup" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => touch('name')} placeholder="Contoh: Kos Melati Lt. 2" autoComplete="off" error={touched.name ? createErr.name : ''} />
-            <Field id="group-location" label="Antar ke" value={loc} onChange={(e) => setLoc(e.target.value)} placeholder="Contoh: Jl. Melati No. 22, Jakarta Selatan" autoComplete="off" />
+            <Field id="group-location" label="Antar ke" value={loc} onChange={(e) => setLoc(e.target.value)} placeholder="Contoh: Jl. Melati No. 22" autoComplete="off" />
             <Field id="group-creator" label="Nama kamu" value={creator} onChange={(e) => setCreator(e.target.value)} onBlur={() => touch('creator')} placeholder="Contoh: Wulan" autoComplete="name" error={touched.creator ? createErr.creator : ''} />
             <button type="submit" className="btn btn--block" disabled={Boolean(createReason)}>Buat grup</button>
             {createReason && !createShownErr ? <p className="why">Isi nama grup dan nama kamu untuk membuat grup.</p> : null}

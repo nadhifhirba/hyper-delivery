@@ -259,7 +259,7 @@ textarea.field { height: auto; padding: 12px; line-height: 1.6; resize: vertical
 }
 .btn:hover { background: var(--yellow); color: var(--ink); }
 .btn:active { transform: translate(2px, 2px); }
-.btn:disabled { cursor: not-allowed; background: transparent; border-color: var(--ink); color: rgb(17 17 17 / 0.45); }
+.btn:disabled { cursor: not-allowed; background: transparent; border-color: var(--ink); color: rgb(17 17 17 / 0.56); }
 .btn:disabled:hover { background: transparent; color: rgb(17 17 17 / 0.45); }
 .btn:disabled:active { transform: none; }
 .btn--plain { background: var(--paper); color: var(--ink); }
@@ -458,7 +458,7 @@ body .desk-br { display: none; }
   .r-sec { padding: 18px 16px; }
   .notice { padding: 14px 16px; }
   .manifest__row { padding: 14px 16px; }
-  .btn-row .btn { flex: 1 1 100%; }
+  .btn-row .btn { flex: 1 1 100%; min-width: 0; padding: 0 16px; white-space: normal; text-align: center; }
   .lead-note { font-size: 1.125rem; }
   .receipt { filter: drop-shadow(4px 4px 0 var(--ink)); }
 }
@@ -664,7 +664,7 @@ body {
   .status--collecting .status__dot { animation: blink 1.6s steps(1, end) infinite; }
 }
 @keyframes blink {
-  50% { opacity: 0.25; }
+  50% { transform: scale(0.6); }
 }
 .manifest__row .status { margin: 4px 0 2px; }
 
@@ -701,3 +701,4 @@ body {
 
 .manifest__next { display: block; margin-top: 2px; color: var(--ink); font-size: 0.9375rem; font-weight: 700; }
 .lead-board__next { grid-column: 1 / -1; color: var(--ink); font-size: 0.9375rem; font-weight: 700; }
+.nowrap { white-space: nowrap; }
