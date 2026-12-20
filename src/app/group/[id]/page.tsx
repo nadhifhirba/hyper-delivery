@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Check, ChevronDown, Copy, Lock, Send, X } from 'lucide-react';
 import { Field, moneyText, normalizeAmount, numberError, shortAmount, typeRupiah } from '@/components/field';
@@ -350,11 +351,12 @@ export default function GroupDetailPage() {
               ))}
               {split.breakdown.length === 0 && <p className="sub">Belum ada item. Tambahkan item, struknya langsung terhitung.</p>}
             </div>
-            {removed ? (
+            {removed ? createPortal(
               <p className="undo undo--toast" role="status">
                 {removed.item.name} milik {removed.item.person} dihapus dari struk.
                 <button type="button" className="undo__btn" onClick={handleUndo}>Kembalikan</button>
-              </p>
+              </p>,
+              document.body,
             ) : null}
             {split.breakdown.length > 0 && (
               <dl className="rows">
