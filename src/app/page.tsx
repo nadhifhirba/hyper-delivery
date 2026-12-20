@@ -5,7 +5,6 @@ import { useState, useMemo, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Check, Plus } from 'lucide-react';
 import { Field } from '@/components/field';
-import { ReceiptHead } from '@/components/receipt';
 import { StatusTag } from '@/components/status-tag';
 import { GroupBoard } from '@/components/group-board';
 import { formatRupiah, groupStatus, nextStep, useHyperDeliveryStore } from '@/lib/store';
@@ -106,7 +105,7 @@ export default function HomePage() {
       <div className="receipts">
         <section className="receipt receipt--narrow-only" aria-labelledby="groups-heading">
           <div className="r-sec">
-            <h2 id="groups-heading" className="title">Grup aktif</h2>
+            <h2 id="groups-heading" className="title title--caps">Grup aktif</h2>
           </div>
           {groups.length > 0 ? (
             <ul className="manifest">
@@ -131,7 +130,9 @@ export default function HomePage() {
           )}
         </section>
         <div className="receipt">
-          <ReceiptHead title="Kilat" />
+          <div className="r-sec r-head">
+            <span className="label label--strong">Grup baru</span>
+          </div>
 
           <form onSubmit={handleCreate} className="r-sec form" aria-labelledby="create-heading" noValidate>
             <h2 id="create-heading" className="title">Buat grup</h2>

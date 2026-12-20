@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Check, ChevronDown, Copy, Lock, Send, X } from 'lucide-react';
-import { Field, moneyText, normalizeAmount, numberError, typeRupiah } from '@/components/field';
+import { Field, moneyText, normalizeAmount, numberError, shortAmount, typeRupiah } from '@/components/field';
 import { GroupBoard } from '@/components/group-board';
 import { ReceiptHead } from '@/components/receipt';
 import { StatusTag } from '@/components/status-tag';
@@ -57,6 +57,12 @@ export default function GroupDetailPage() {
     if (groupName) document.title = `${groupName} · Kilat`;
   }, [groupName]);
 
+  useEffect(() => {
+    if (!removed) return;
+    const timer = window.setTimeout(() => setRemoved(null), 8000);
+    return () => window.clearTimeout(timer);
+  }, [removed]);
+
   if (!group && !hydrated) {
     return <div className="page page--group" aria-busy="true" />;
   }
@@ -93,6 +99,7 @@ export default function GroupDetailPage() {
     price: numberError(itemPrice, { label: 'Harga', min: 1, max: 5000000 }).replace('Harga minimal 1.', 'Harga minimal Rp 1.'),
   };
   const priceShown = touched.iprice || itemPrice.trim() !== '';
+  const shortPrice = shortAmount(itemPrice);
   const itemReason = itemErr.name || itemErr.person || itemErr.price;
   const itemPristine = itemName === '' && itemPerson === '' && itemPrice === '';
   const feeShown = touched.fee || deliveryFeeDraft.trim() !== '';
@@ -344,7 +351,7 @@ export default function GroupDetailPage() {
               {split.breakdown.length === 0 && <p className="sub">Belum ada item. Tambahkan item, struknya langsung terhitung.</p>}
             </div>
             {removed ? (
-              <p className="undo" role="status">
+              <p className="undo undo--toast" role="status">
                 {removed.item.name} milik {removed.item.person} dihapus dari struk.
                 <button type="button" className="undo__btn" onClick={handleUndo}>Kembalikan</button>
               </p>
@@ -354,7 +361,7 @@ export default function GroupDetailPage() {
                 <div><dt>Item</dt><dd className="fig">{formatRupiah(split.totalItems)}</dd></div>
                 <div><dt>Ongkir</dt><dd className="fig">{formatRupiah(order.deliveryFee)}</dd></div>
                 <div className="grand"><dt>Total</dt><dd className="fig"><Tally value={split.grandTotal} format={formatRupiah} /></dd></div>
-                {joined > 1 ? <div className="saved"><dt>Hemat tiap orang dibanding pesan sendiri</dt><dd className="fig"><Tally value={order.deliveryFee - split.deliveryShare} format={formatRupiah} /></dd></div> : null}
+                {joined > 1 ? <div className="saved"><dt>Hemat tiap orang, dibanding bayar ongkir {formatRupiah(order.deliveryFee)} sendiri</dt><dd className="fig"><Tally value={order.deliveryFee - split.deliveryShare} format={formatRupiah} /></dd></div> : null}
               </dl>
             )}
           </section>
@@ -446,7 +453,7 @@ export default function GroupDetailPage() {
               {otherPerson ? (
                 <Field id="item-person" label="Nama pemesan baru" value={itemPerson} onChange={(event) => setItemPerson(event.target.value)} onBlur={() => touch('iperson')} autoFocus error={touched.iperson ? itemErr.person : ''} />
               ) : null}
-              <Field id="item-price" label="Harga" figure value={itemPrice} onChange={(event) => setItemPrice(typeRupiah(event.target.value))} onBlur={() => touch('iprice')} inputMode="numeric" placeholder="Contoh: Rp 27.500" error={priceShown ? itemErr.price : ''} />
+              <Field id="item-price" label="Harga" figure value={itemPrice} onChange={(event) => setItemPrice(typeRupiah(event.target.value))} onBlur={() => touch('iprice')} inputMode="text" placeholder="Contoh: Rp 27.500 atau 27,5rb" error={priceShown ? itemErr.price : ''} hint={shortPrice !== null && !itemErr.price ? `Tercatat ${formatRupiah(shortPrice)}` : undefined} />
               <button type="submit" className="btn btn--block" disabled={Boolean(itemReason)}>Tambah item</button>
               <p className={added && itemPristine ? 'why why--slot why--done' : 'why why--slot'} aria-live="polite">
                 {added && itemPristine ? (

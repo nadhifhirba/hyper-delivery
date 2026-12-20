@@ -355,6 +355,20 @@ textarea.field { height: auto; padding: 12px; line-height: 1.6; resize: vertical
   cursor: pointer;
 }
 .undo__btn:hover { background: var(--ink); color: var(--yellow); }
+.undo--toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 40;
+  width: min(calc(100vw - 32px), 480px);
+  margin: 0;
+  transform: translateX(-50%);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+.undo--toast .undo__btn { min-height: 44px; margin-left: auto; }
+.field-hint { margin: 6px 0 0; font-size: 1rem; color: var(--ink); }
+.title--caps { text-transform: uppercase; letter-spacing: 0.02em; }
+.label--strong { font-weight: 900; text-transform: uppercase; letter-spacing: 0.02em; }
 .rows .saved { font-weight: 700; }
 .rows .saved dd { padding: 0 6px; background: var(--yellow); }
 
