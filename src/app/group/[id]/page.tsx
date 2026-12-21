@@ -229,9 +229,11 @@ export default function GroupDetailPage() {
             {locked ? <><Lock size={16} aria-hidden="true" />Sudah dipesan lewat {order.platform}. Item dan ongkir dikunci, tagihan tidak berubah lagi.</> : <>Anggota masih bisa menitip item sebelum dipesan.</>}
           </p>
         ) : null}
-        <p className="label" style={{ marginTop: 10 }}>ID grup, ketik ini saat gabung:</p>
         <div className="id-row">
-          <span className="fig id-line">{group.id}</span>
+          <span className="id-pair">
+            <span className="label id-label">ID grup</span>
+            <span className="fig id-line">{group.id}</span>
+          </span>
           <button type="button" className="btn btn--plain btn--sm" onClick={handleCopyId} aria-live="polite">
             {idCopied ? 'Tersalin' : 'Salin ID'}
             <Copy size={16} aria-hidden="true" />
@@ -363,7 +365,7 @@ export default function GroupDetailPage() {
                 <div><dt>Item</dt><dd className="fig">{formatRupiah(split.totalItems)}</dd></div>
                 <div><dt>Ongkir</dt><dd className="fig">{formatRupiah(order.deliveryFee)}</dd></div>
                 <div className="grand"><dt>Total</dt><dd className="fig"><Tally value={split.grandTotal} format={formatRupiah} /></dd></div>
-                {joined > 1 ? <div className="saved"><dt>Hemat tiap orang, dibanding bayar ongkir {formatRupiah(order.deliveryFee)} sendiri</dt><dd className="fig"><Tally value={order.deliveryFee - split.deliveryShare} format={formatRupiah} /></dd></div> : null}
+                {joined > 1 ? <div className="saved"><dt>Hemat per orang</dt><dd className="fig"><Tally value={order.deliveryFee - split.deliveryShare} format={formatRupiah} /></dd><dd className="saved__vs">vs ongkir sendiri <span className="fig">{formatRupiah(order.deliveryFee)}</span></dd></div> : null}
               </dl>
             )}
           </section>
