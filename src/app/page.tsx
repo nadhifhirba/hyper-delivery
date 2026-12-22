@@ -28,8 +28,9 @@ export default function HomePage() {
   const metrics = useMemo(() => ({
     activeOrders: groups.filter((g) => g.activeOrder?.state === 'dipesan').length,
     members: groups.reduce((s, g) => s + g.members.length, 0),
+    collecting: groups.filter((g) => g.activeOrder?.state === 'kumpul').length,
     openGroups: groups.filter((g) => !g.activeOrder).length,
-    totalFees: groups.reduce((s, g) => s + (g.activeOrder?.deliveryFee ?? 0), 0),
+    totalFees: groups.reduce((s, g) => s + (g.activeOrder?.state === 'dipesan' ? g.activeOrder.deliveryFee : 0), 0),
   }), [groups]);
 
   const createErr = {
@@ -169,6 +170,7 @@ export default function HomePage() {
           <section className="r-sec" aria-label="Angka grup">
             <dl className="rows" style={{ marginTop: 0 }}>
               <div><dt>Pesanan berjalan</dt><dd className="fig">{metrics.activeOrders}</dd></div>
+              <div><dt>Kumpul titipan</dt><dd className="fig">{metrics.collecting}</dd></div>
               <div><dt>Grup terbuka</dt><dd className="fig">{metrics.openGroups}</dd></div>
               <div><dt>Anggota</dt><dd className="fig">{metrics.members}</dd></div>
               <div className="grand"><dt>Ongkir berjalan</dt><dd className="fig">{formatRupiah(metrics.totalFees)}</dd></div>

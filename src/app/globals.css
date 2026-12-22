@@ -185,6 +185,7 @@ main { flex: 1; padding: 40px 0 72px; outline: none; }
 .label { font-size: 1rem; font-weight: 500; color: var(--ink); }
 .sub { color: var(--ink-soft); margin-top: 4px; }
 .title { font-size: 1.375rem; font-weight: 900; line-height: 1.2; letter-spacing: -0.015em; }
+.title__via { font-weight: 700; color: var(--ink-soft); }
 .fig { font-family: var(--font-figure); font-variant-numeric: tabular-nums; font-weight: 700; }
 
 /* Lines on the receipt: label ..... figure */

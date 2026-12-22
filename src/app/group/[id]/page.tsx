@@ -78,7 +78,7 @@ export default function GroupDetailPage() {
           <div className="receipt">
             <div className="r-sec">
               <p className="title">Grup tidak ditemukan</p>
-              <p className="sub">ID ini tidak terdaftar. Cek lagi ID grupnya.</p>
+              <p className="sub">ID <span className="fig">{decodeURIComponent(groupId)}</span> tidak terdaftar. Cek lagi ID grupnya.</p>
               <Link href="/" className="back" style={{ marginTop: 16, marginBottom: 0 }}><ArrowLeft size={18} aria-hidden="true" />Kembali ke beranda</Link>
             </div>
           </div>
@@ -221,7 +221,7 @@ export default function GroupDetailPage() {
       {welcome ? <p className="notice notice--top" role="status"><Check size={18} aria-hidden="true" />{welcome}</p> : null}
       <section className="r-sec">
         <div className="r-head">
-          <h2 className="title">{order ? order.store : 'Belum ada pesanan'}</h2>
+          <h2 className="title">{order ? <>{order.store}<span className="title__via"> · {order.platform}</span></> : 'Belum ada pesanan'}</h2>
           <StatusTag kind={st.kind} label={st.label} />
         </div>
         {order ? (
@@ -241,7 +241,6 @@ export default function GroupDetailPage() {
         </div>
         <dl className="rows">
           <div><dt>Anggota</dt><dd className="fig">{group.members.length}</dd></div>
-          <div><dt>Platform</dt><dd>{order ? order.platform : platform}</dd></div>
           <div>
             <dt>Ongkir</dt>
             <dd className="fig">
