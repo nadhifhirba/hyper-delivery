@@ -235,7 +235,7 @@ export default function GroupDetailPage() {
             <span className="fig id-line">{group.id}</span>
           </span>
           <button type="button" className="btn btn--plain btn--sm" onClick={handleCopyId} aria-live="polite">
-            {idCopied ? 'Tersalin' : 'Salin ID'}
+            {idCopied ? 'Tersalin' : <>Salin ID<span className="fig id-inline"> {group.id}</span></>}
             <Copy size={16} aria-hidden="true" />
           </button>
         </div>
@@ -248,7 +248,7 @@ export default function GroupDetailPage() {
               {order ? (locked ? formatRupiah(order.deliveryFee) : <>{formatRupiah(order.deliveryFee)}<a href="#fee-live" className="btn btn--plain btn--sm fee-edit" aria-label="Ubah ongkir">Ubah</a></>) : 'Belum diisi'}
             </dd>
           </div>
-          <div><dt>Ikut bayar</dt><dd className="fig">{split ? split.participants.length : 0} orang</dd></div>
+          <div><dt>Ikut bayar</dt><dd className="fig">{split ? split.participants.length : 0} dari {group.members.length} orang</dd></div>
         </dl>
         <div className="members" aria-label="Anggota grup">
           {group.members.map((member) => (

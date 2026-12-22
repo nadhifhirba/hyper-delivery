@@ -721,3 +721,9 @@ body {
 .manifest__next { display: block; margin-top: 2px; color: var(--ink); font-size: 0.9375rem; font-weight: 700; }
 .lead-board__next { grid-column: 1 / -1; color: var(--ink); font-size: 0.9375rem; font-weight: 700; }
 .nowrap { white-space: nowrap; }
+.id-inline { display: none; }
+@media (max-width: 720px) {
+  .id-row .id-pair { display: none; }
+  .id-row .btn { max-width: 100%; white-space: normal; text-align: left; }
+  .id-inline { display: inline; overflow-wrap: anywhere; }
+}

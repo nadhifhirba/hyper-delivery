@@ -26,7 +26,7 @@ export default function HomePage() {
   const touch = (key: string) => setTouched((t) => ({ ...t, [key]: true }));
 
   const metrics = useMemo(() => ({
-    activeOrders: groups.filter((g) => g.activeOrder).length,
+    activeOrders: groups.filter((g) => g.activeOrder?.state === 'dipesan').length,
     members: groups.reduce((s, g) => s + g.members.length, 0),
     openGroups: groups.filter((g) => !g.activeOrder).length,
     totalFees: groups.reduce((s, g) => s + (g.activeOrder?.deliveryFee ?? 0), 0),
